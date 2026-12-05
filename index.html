@@ -1,0 +1,2233 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#d8dce6">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Reverse Song</title>
+<meta name="description" content="Rekam suara, dengarkan versi terbaliknya, lalu nyanyikan kembali. Gratis, tanpa iklan, tanpa daftar. Semua tersimpan di perangkat Anda.">
+<style>
+:root{
+  --red:#c93a40; --red-hi:#e65358;
+  --green:#28804f; --green-hi:#68c38f;
+  --blue:#1f78b4; --blue-hi:#359bd7;
+  --bg:#f4f5f8; --surface:#ffffff; --surface-2:#eef0f5; --line:#e1e4ec;
+  --text:#14171f; --muted:#5d6577; --on-color:#ffffff;
+  --shadow:0 1px 2px rgba(20,23,31,.06),0 8px 24px rgba(20,23,31,.06);
+  --wave:#9aa3b5; --radius:20px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--text);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  min-height:100dvh;padding-bottom:calc(84px + env(safe-area-inset-bottom));
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:not-allowed}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none;display:block}
+.hidden{display:none!important}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding:0 16px}
+
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.logo{width:36px;height:36px;border-radius:9px;display:block}
+.top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em;flex:1}
+.icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+:focus-visible{outline:3px solid var(--blue-hi);outline-offset:2px}
+
+.view{padding-top:20px}
+.view h2{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 16px}
+.goal{color:var(--muted);text-align:center;margin:20px auto 0;max-width:560px}
+
+.players{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:760px){.players{grid-template-columns:1fr 1fr;gap:20px}}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--line)}
+.p-head{padding:18px 20px 0;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.p-head h3{margin:0;font-size:18px}
+.p-status{padding:4px 20px 0;color:var(--muted);min-height:44px;font-size:15px}
+.p-status.err{color:var(--red)}
+.wave{display:block;width:calc(100% - 40px);height:84px;margin:8px 20px 16px}
+.bands{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.band{display:flex;align-items:center;justify-content:center;gap:12px;height:68px;color:var(--on-color);font-weight:700;letter-spacing:.06em;font-size:15px;width:100%;transition:filter .15s,transform .05s}
+.band:hover:not(:disabled){filter:brightness(1.08)}
+.band:active:not(:disabled){filter:brightness(.95)}
+.band:disabled{opacity:.38}
+.band.red{background:var(--red)}
+.band.green{background:var(--green)}
+.band.blue{background:var(--blue)}
+.band.recording{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.22)}}
+@media (prefers-reduced-motion:reduce){.band.recording{animation:none}}
+
+.drop{display:flex;align-items:center;gap:16px;width:100%;margin-top:16px;padding:18px 20px;text-align:left;border:2px dashed var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+.drop:hover,.drop.over{border-color:var(--blue-hi);background:color-mix(in srgb,var(--blue-hi) 8%,var(--surface))}
+.drop:disabled{opacity:.45}
+.drop .i{width:32px;height:32px;color:var(--blue)}
+.drop .s{color:var(--muted);font-size:14px}
+@media (min-width:760px){.drop{max-width:calc(50% - 10px)}}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 16px;box-shadow:var(--shadow)}
+.item-main{flex:1;min-width:0}
+.item-name{font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.item-name .sfx{color:var(--muted);font-weight:500}
+.item-meta{color:var(--muted);font-size:13px;margin-top:2px}
+.bar{height:3px;border-radius:3px;background:var(--surface-2);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue-hi)}
+.item-actions{display:flex;gap:6px;align-items:center}
+.rb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--on-color)}
+.rb.green{background:var(--green)} .rb.blue{background:var(--blue)}
+.rb:hover{filter:brightness(1.1)}
+.rb.ghost{background:none;color:var(--muted);border-radius:12px}
+.rb.ghost:hover{background:var(--surface-2);color:var(--text);filter:none}
+.empty{text-align:center;color:var(--muted);padding:56px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:16px}
+
+.group{margin:0 0 24px}
+.group h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;padding:14px 16px;width:100%;text-align:left;min-height:64px}
+.row+.row{border-top:1px solid var(--line)}
+button.row:hover{background:var(--surface-2)}
+.row .ico{color:var(--muted)}
+.row .grow{flex:1;min-width:0}
+.row .t{font-weight:600}
+.row .s{color:var(--muted);font-size:14px}
+.row.danger .t,.row.danger .ico{color:var(--red)}
+.slider-row{display:block}
+.slider-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.val{font-variant-numeric:tabular-nums;font-weight:700;min-width:64px;text-align:right}
+.reset{font-size:13px;color:var(--blue);font-weight:600;padding:6px 8px;border-radius:8px}
+.reset:hover{background:var(--surface-2)}
+input[type=range]{width:100%;accent-color:var(--blue-hi);height:32px;margin:0}
+.switch{position:relative;width:52px;height:32px;flex:none}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:32px;background:var(--line);transition:background .15s}
+.switch span::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch input:checked+span{background:var(--blue)}
+.switch input:checked+span::after{transform:translateX(20px)}
+.switch input:focus-visible+span{outline:3px solid var(--blue-hi);outline-offset:2px}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .wrap{display:grid;grid-template-columns:repeat(3,1fr);max-width:560px;gap:4px;padding-top:6px;padding-bottom:6px}
+.tab{height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
+.tab[aria-current="page"]{color:var(--blue);background:color-mix(in srgb,var(--blue-hi) 14%,transparent)}
+.tab:hover{color:var(--text)}
+.tab[aria-current="page"]:hover{color:var(--blue)}
+
+dialog{border:0;border-radius:24px;padding:0;background:var(--surface);color:var(--text);width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:0 24px 64px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,10,16,.55)}
+.dlg{padding:24px;overflow:auto;max-height:calc(100dvh - 48px)}
+.dlg h3{margin:0 0 8px;font-size:20px}
+.dlg p{margin:0 0 16px;color:var(--muted)}
+.dlg .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
+.btn{height:44px;padding:0 20px;border-radius:12px;font-weight:700}
+.btn.primary{background:var(--blue);color:var(--on-color)}
+.btn.danger{background:var(--red);color:var(--on-color)}
+.btn.text{color:var(--muted)}
+.btn.text:hover{background:var(--surface-2);color:var(--text)}
+.btn:hover:not(.text){filter:brightness(1.08)}
+.field{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surface-2)}
+.field:focus-within{border-color:var(--blue-hi)}
+.field label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.field input{flex:1;min-width:0;height:48px;border:0;background:none;color:var(--text);font:inherit;outline:0}
+.field .sfx{color:var(--muted);white-space:nowrap}
+.steps{list-style:none;padding:0;margin:0 0 4px;counter-reset:s}
+.steps li{display:flex;gap:14px;padding:10px 0;counter-increment:s}
+.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;background:var(--blue)}
+.steps li:nth-child(1)::before,.steps li:nth-child(4)::before{background:var(--red)}
+.steps li:nth-child(2)::before,.steps li:nth-child(5)::before{background:var(--green)}
+.steps b{display:block}
+.steps span{color:var(--muted);font-size:14.5px}
+.opt{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);margin-top:8px}
+.opt:hover{background:var(--surface-2)}
+.opt b{display:block}.opt span{color:var(--muted);font-size:14px}
+.sheet-h{margin:16px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.menu button{display:flex;align-items:center;gap:14px;width:100%;padding:14px 8px;border-radius:12px;font-weight:600}
+.menu button:hover{background:var(--surface-2)}
+.menu .del{color:var(--red)}
+
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#1d212b;color:#fff;padding:12px 18px;border-radius:12px;font-size:14.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;max-width:calc(100vw - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+body{background:radial-gradient(55% 38% at 8% 2%,rgba(53,155,215,.38),transparent 70%),radial-gradient(48% 36% at 98% 24%,rgba(230,83,88,.26),transparent 70%),radial-gradient(60% 42% at 24% 100%,rgba(104,195,143,.38),transparent 70%),#f3f6fb;background-attachment:fixed;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.tabbar{left:50%;right:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 32px));transform:translateX(-50%);padding:0;border:1px solid rgba(255,255,255,.78);border-radius:30px;background:linear-gradient(135deg,rgba(255,255,255,.64),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);box-shadow:0 12px 36px rgba(30,45,90,.18),0 2px 6px rgba(30,45,90,.08),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4)}
+.tabbar .wrap{max-width:none;margin:0;padding:6px;gap:4px}
+.tab{height:54px;border-radius:24px}
+.tab[aria-current="page"]{color:var(--blue);background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.55));box-shadow:0 2px 10px rgba(30,45,90,.14),inset 0 1px 1px #fff}
+.drop{border:1px solid rgba(255,255,255,.8);background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.26));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 10px 30px rgba(30,45,90,.12),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35)}
+.drop:hover,.drop.over{border-color:rgba(255,255,255,.95);background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.42))}
+.drop .i{box-sizing:border-box;width:46px;height:46px;padding:11px;border-radius:50%;background:rgba(53,155,215,.15);box-shadow:inset 0 1px 1px rgba(255,255,255,.9)}
+#toast{bottom:calc(112px + env(safe-area-inset-bottom))}
+button,.band,.drop{position:relative;overflow:hidden;transition:transform .22s cubic-bezier(.3,1.7,.5,1),filter .15s,background .2s,box-shadow .2s,border-color .2s}
+button:not(:disabled):active{transform:scale(.93)}
+.band:not(:disabled):active{transform:scale(.985)}
+.drop:active{transform:scale(.97)}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.3;transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ripple{animation:none;opacity:0}button:not(:disabled):active{transform:none}}
+html{background:#d6dde9}
+:root{--bg:#d6dde9;--surface:#eef1f7;--surface-2:#e1e6f0;--line:#c5cddd;--text:#171c28;--muted:#525c70;--wave:#8a94aa;--shadow:0 1px 2px rgba(25,35,70,.08),0 10px 28px rgba(25,35,70,.12)}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(34% 30% at 22% 24%,rgba(53,155,215,.6),transparent 70%),radial-gradient(30% 28% at 80% 28%,rgba(150,110,225,.45),transparent 70%),radial-gradient(34% 30% at 62% 84%,rgba(104,195,143,.55),transparent 70%),radial-gradient(26% 24% at 14% 84%,rgba(230,83,88,.4),transparent 70%);will-change:transform;animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-3%,-2%) rotate(0deg) scale(1)}to{transform:translate(4%,3%) rotate(10deg) scale(1.12)}}
+.card,.item,.panel,.empty{border:1px solid rgba(255,255,255,.6);background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.26));-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:0 10px 30px rgba(25,35,70,.14),inset 0 1px 1px rgba(255,255,255,.8),inset 0 -1px 1px rgba(255,255,255,.25)}
+.empty{border-style:solid}
+.card .bands{border-top:1px solid rgba(255,255,255,.5)}
+.row+.row{border-top-color:rgba(255,255,255,.55)}
+.bar{background:rgba(255,255,255,.55)}
+.field{background:rgba(255,255,255,.55)}
+.opt{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.35)}
+.opt:hover,button.row:hover{background:rgba(255,255,255,.55)}
+dialog{background:linear-gradient(135deg,rgba(244,247,252,.94),rgba(232,237,247,.9));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.7)}
+.band:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+html{background:#dadde5}
+:root{--red:#b05257;--red-hi:#c9777b;--green:#4e8264;--green-hi:#86b79b;--blue:#46789f;--blue-hi:#6f9fc4;--bg:#dadde5;--wave:#8f98ab}
+body::before{background:radial-gradient(34% 30% at 22% 24%,rgba(105,145,185,.42),transparent 70%),radial-gradient(30% 28% at 80% 28%,rgba(150,135,200,.3),transparent 70%),radial-gradient(34% 30% at 62% 84%,rgba(125,180,150,.36),transparent 70%),radial-gradient(26% 24% at 14% 84%,rgba(200,125,130,.28),transparent 70%)}
+.drop .i{background:rgba(70,120,159,.16)}
+.band:disabled{opacity:.55}
+html{background:#d8dce6}
+:root{--red:#bd464c;--red-hi:#d4686d;--green:#348a5c;--green-hi:#6fbd90;--blue:#2f78ab;--blue-hi:#5a9fcf;--bg:#d8dce6}
+body::before{background:radial-gradient(34% 30% at 22% 24%,rgba(75,140,195,.52),transparent 70%),radial-gradient(30% 28% at 80% 28%,rgba(150,120,215,.38),transparent 70%),radial-gradient(34% 30% at 62% 84%,rgba(95,180,135,.46),transparent 70%),radial-gradient(26% 24% at 14% 84%,rgba(215,105,112,.34),transparent 70%)}
+.drop .i{background:rgba(47,120,171,.17)}
+.band:disabled{opacity:.72}
+main{display:block;overflow-x:hidden}
+#pager{overflow-x:hidden;touch-action:pan-y;min-height:calc(100dvh - 112px - env(safe-area-inset-bottom))}
+#track{display:flex;width:300%;align-items:flex-start;transition:transform .4s cubic-bezier(.22,.9,.28,1);will-change:transform}
+#track.dragging{transition:none}
+.view{flex:0 0 33.3333%;width:33.3333%;min-width:0;padding:20px max(16px,calc((100vw - 928px)/2)) 28px}
+#track.settled .view:not(.active){height:0;overflow:hidden;padding-top:0;padding-bottom:0}
+html{background:#e7f2fe}
+:root{--red:#ff453a;--red-hi:#ff6259;--green:#1c9a46;--green-hi:#34c759;--blue:#0a84ff;--blue-hi:#4aa3ff;--bg:#eaf4ff;--surface:#f5faff;--surface-2:#e3effc;--line:#cfe4fb;--text:#0e2a47;--muted:#5c7597;--wave:#9db6d2;--glass:rgba(255,255,255,.55);--glass-hi:rgba(255,255,255,.78);--glass-bdr:rgba(255,255,255,.65);--shadow:0 8px 30px rgba(14,42,71,.08),0 1px 2px rgba(14,42,71,.04)}
+body::before{inset:0;animation:none;will-change:auto;background:radial-gradient(1100px 700px at 15% -10%,rgba(10,132,255,.16),transparent 60%),radial-gradient(900px 600px at 100% 0,rgba(6,58,112,.1),transparent 55%),linear-gradient(180deg,#f5faff 0,#e7f2fe 45%,#dcecfb 100%)}
+.top{background:var(--glass-hi);border-bottom:1px solid var(--glass-bdr);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 6px 20px rgba(14,42,71,.05)}
+.card,.item,.panel,.empty{position:relative;background:var(--glass);border:1px solid var(--glass-bdr);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.card::before,.item::before,.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);pointer-events:none}
+.drop{background:var(--glass);border:1px solid var(--glass-bdr);box-shadow:var(--shadow)}
+.drop:hover,.drop.over{background:var(--glass-hi);border-color:rgba(10,132,255,.4)}
+.drop .i{background:rgba(10,132,255,.14)}
+.row+.row{border-top-color:rgba(207,228,251,.8)}
+dialog{background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(236,246,255,.92));border:1px solid var(--glass-bdr)}
+#track{transition:transform .56s cubic-bezier(.4,0,.2,1)}
+#track.dragging{transition:none}
+.tabbar{background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.34));border:1px solid var(--glass-bdr)}
+.tabbar .wrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.nav-ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 20px) / 3);border-radius:24px;background:linear-gradient(155deg,rgba(255,255,255,.92) 0,rgba(10,132,255,.5) 16%,rgba(10,132,255,.96) 55%,rgba(6,58,112,1) 100%);box-shadow:0 6px 16px rgba(10,132,255,.38),0 2px 5px rgba(6,58,112,.22),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -7px 11px rgba(6,58,112,.32);transition:transform .56s cubic-bezier(.4,0,.2,1),width .56s cubic-bezier(.4,0,.2,1);will-change:transform,width;z-index:0;overflow:hidden;cursor:grab}
+.nav-ind.dragging{transition:none;cursor:grabbing}
+.nav-ind i{position:absolute;top:-55%;left:-18%;width:75%;height:92%;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.98),rgba(255,255,255,0) 66%);filter:blur(1px);transform:rotate(-14deg)}
+.nav-ind::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1.3px solid rgba(255,255,255,.55);mix-blend-mode:overlay}
+.tab{position:relative;z-index:1;font-size:12px;font-weight:700;letter-spacing:.04em;transition:color .25s,transform .22s cubic-bezier(.3,1.7,.5,1)}
+.tab[aria-current="page"],.tab[aria-current="page"]:hover{background:none;box-shadow:none;color:var(--muted)}
+.tab:hover{color:var(--text)}
+.tab.near,.tab.near:hover,.tab.near[aria-current="page"],.tab.near[aria-current="page"]:hover{color:#fff;text-shadow:0 1px 3px rgba(6,58,112,.35)}
+.tab .i{opacity:.75;transition:opacity .25s}
+.tab.near .i{opacity:1;filter:drop-shadow(0 1px 2px rgba(6,58,112,.3))}
+.card .bands{padding:4px 16px 16px;gap:10px;border-top:0}
+.band{height:54px;border-radius:999px;border:0;color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;text-transform:none}
+.band::before{content:"";position:absolute;top:-60%;left:-10%;width:65%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);filter:blur(1px);transform:rotate(-12deg);pointer-events:none}
+.band svg,.band .lbl{position:relative;z-index:1}
+.band{gap:24px}
+.band .lbl{flex:none;width:var(--lw,89px);text-align:left;white-space:nowrap}
+.band.red{background:linear-gradient(155deg,rgba(255,255,255,.5),#ff6259 30%,#c62b22);box-shadow:0 10px 26px rgba(255,69,58,.32),inset 0 0 0 1px rgba(255,255,255,.35)}
+.band.green{background:linear-gradient(155deg,rgba(255,255,255,.5),#34c759 30%,#1c8a3d);box-shadow:0 10px 26px rgba(48,209,88,.3),inset 0 0 0 1px rgba(255,255,255,.35)}
+.band.blue{background:linear-gradient(155deg,rgba(255,255,255,.55),#0a84ff 30%,#063a70);box-shadow:0 12px 34px rgba(10,132,255,.26),inset 0 0 0 1px rgba(255,255,255,.35)}
+.band:disabled{opacity:.6;box-shadow:none}
+.rb.green{background:linear-gradient(155deg,rgba(255,255,255,.5),#34c759 30%,#1c8a3d);box-shadow:0 6px 16px rgba(48,209,88,.3),inset 0 0 0 1px rgba(255,255,255,.35)}
+.rb.blue{background:linear-gradient(155deg,rgba(255,255,255,.55),#0a84ff 30%,#063a70);box-shadow:0 6px 16px rgba(10,132,255,.3),inset 0 0 0 1px rgba(255,255,255,.35)}
+.rb.green::before,.rb.blue::before{content:"";position:absolute;top:-55%;left:-10%;width:70%;height:95%;border-radius:50%;background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);transform:rotate(-12deg);pointer-events:none}
+.rb svg{position:relative;z-index:1}
+.wave{margin-bottom:10px}
+.pgroup{display:grid;grid-template-rows:0fr;transition:grid-template-rows .8s cubic-bezier(.4,0,.2,1)}
+.pgroup.show{grid-template-rows:1fr}
+.pgclip{min-height:0;overflow:hidden}
+.pgbox{opacity:0;transform:translateY(30px);transition:opacity .55s ease,transform .8s cubic-bezier(.22,1,.36,1)}
+.pgroup.show .pgbox{opacity:1;transform:none;transition-delay:.2s}
+.stopwrap{display:grid;grid-template-rows:0fr;margin-top:-10px;visibility:hidden;transition:grid-template-rows .6s cubic-bezier(.4,0,.2,1),margin-top .6s cubic-bezier(.4,0,.2,1),visibility 0s linear .6s}
+.stopwrap.show{grid-template-rows:1fr;margin-top:0;visibility:visible;transition-delay:0s,0s,0s}
+.stopclip{min-height:0;overflow:hidden}
+.stopbox{opacity:0;transform:translateY(26px);transition:opacity .45s ease,transform .6s cubic-bezier(.22,1,.36,1)}
+.stopwrap.show .stopbox{opacity:1;transform:none;transition-delay:.12s}
+.band.stop{background:linear-gradient(155deg,rgba(255,255,255,.4),#d9261c 30%,#8f130c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.tabbar{transition:opacity .3s}
+.rec-lock .tabbar{opacity:.5}
+.ptitle{margin:0 20px;font-weight:600;font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input[type=range].seek{-webkit-appearance:none;appearance:none;display:block;width:calc(100% - 40px);height:20px;margin:0 20px;background:transparent;cursor:pointer}
+.seek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--sc,var(--blue-hi)) var(--pct,0%),rgba(10,132,255,.22) var(--pct,0%))}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--sc,var(--blue-hi));border:2px solid #fff;box-shadow:0 1px 4px rgba(14,42,71,.35)}
+.seek::-moz-range-track{height:4px;border-radius:4px;background:rgba(10,132,255,.22)}
+.seek::-moz-range-progress{height:4px;border-radius:4px;background:var(--sc,var(--blue-hi))}
+.seek::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--sc,var(--blue-hi));border:2px solid #fff;box-shadow:0 1px 4px rgba(14,42,71,.35)}
+.seek:disabled{cursor:default}
+.seek::-webkit-slider-thumb{box-sizing:border-box}
+#micOk{position:relative;isolation:isolate;overflow:hidden;padding:0 28px;border-radius:999px;color:#fff;letter-spacing:.02em;background:linear-gradient(155deg,rgba(255,255,255,.55) 0,#0a84ff 30%,#063a70 100%);box-shadow:0 12px 34px rgba(10,132,255,.22),inset 0 0 0 1px rgba(255,255,255,.35)}
+#micOk::before{content:"";position:absolute;z-index:-1;top:-60%;left:-10%;width:65%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);filter:blur(1px);transform:rotate(-12deg);pointer-events:none}
+#micOk:hover{box-shadow:0 14px 34px rgba(10,132,255,.3),inset 0 0 0 1px rgba(255,255,255,.4)}
+.playhead{position:absolute;left:0;top:0;width:2px;margin-left:-1px;border-radius:2px;background:var(--blue);box-shadow:0 0 0 2px #fff;opacity:0;pointer-events:none;z-index:2;transition:opacity .3s}
+.playhead.on{opacity:1}
+.wave{pointer-events:none;transition:margin-bottom .8s cubic-bezier(.4,0,.2,1)}
+.card:not(.has) .wave{margin-bottom:-24px}
+.ptimes{display:flex;justify-content:space-between;margin:0 20px 10px;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.pgroup,.pgbox,.stopwrap,.stopbox,.wave{transition:none}}
+.drop.clear{margin-top:0;color:var(--red)}
+.drop.clear:hover{border-color:rgba(255,69,58,.4)}
+.drop.clear .i{background:rgba(255,69,58,.14);color:var(--red)}
+.item{cursor:pointer}
+html{-webkit-text-size-adjust:100%;touch-action:pan-x pan-y}
+html,body{touch-action:pan-x pan-y}
+body{overscroll-behavior-y:none}
+button,input,label,.drop,.row,.opt{touch-action:manipulation}
+.view{contain:layout style}
+#track,.nav-ind,.band,.tab{backface-visibility:hidden}
+.band,.tab{will-change:transform}
+.item,.empty{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-hi)}
+input[type=range]{touch-action:pan-y}
+
+/* ===== Layout laptop & mode horizontal ===== */
+.pleft{position:relative;min-width:0}
+
+/* Dua kolom: info + gelombang di kiri, tombol di kanan */
+@media (min-width:880px),(orientation:landscape) and (max-height:560px){
+  .players{grid-template-columns:1fr}
+  .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);align-items:stretch}
+  .pleft{display:flex;flex-direction:column;justify-content:center;padding:8px 0}
+  .card .bands{border-left:1px solid rgba(255,255,255,.65);padding:20px;gap:12px;justify-content:center;align-content:center}
+  .wave{height:110px}
+  .drop{max-width:none}
+}
+
+/* Laptop / layar lebar */
+@media (min-width:880px){
+  .view{padding:32px max(28px,calc((100vw - 1160px)/2)) 36px}
+  .view h2{font-size:30px}
+  .sub{font-size:16px;margin-bottom:20px}
+  .p-head{padding:24px 28px 0}
+  .p-head h3{font-size:21px}
+  .p-status{padding:6px 28px 0;font-size:16px;min-height:30px}
+  .wave{width:calc(100% - 56px);margin:10px 28px 18px}
+  .ptitle{margin:0 28px;font-size:16px;line-height:24px}
+  input[type=range].seek{width:calc(100% - 56px);margin:2px 28px}
+  .ptimes{margin:0 28px 14px;font-size:13px}
+  .card .bands{padding:28px 32px;gap:14px}
+  .band{height:60px;font-size:16px}
+  .drop{margin-top:20px;padding:22px 28px}
+  .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .empty{grid-column:1/-1}
+  .tabbar{width:min(480px,calc(100% - 48px))}
+  .tab{height:58px;font-size:13px}
+  .group{max-width:none}
+  .panel{display:grid;grid-template-columns:1fr 1fr}
+  .panel>.row{border-top:0;min-height:84px;padding:18px 24px}
+  .panel>.row:nth-child(n+3){border-top:1px solid rgba(207,228,251,.8)}
+  .panel>.row:nth-child(even){border-left:1px solid rgba(207,228,251,.8)}
+  button.band,button.rb,.tab,.drop{cursor:pointer}
+}
+
+@media (min-width:1280px){
+  .card{grid-template-columns:minmax(0,1fr) 400px}
+  .wave{height:150px}
+}
+
+/* HP mode horizontal (layar pendek) */
+@media (orientation:landscape) and (max-height:560px){
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  #pager{min-height:calc(100dvh - 72px - env(safe-area-inset-bottom))}
+  .view{padding:12px max(20px,env(safe-area-inset-right),env(safe-area-inset-left),calc((100vw - 1000px)/2)) 16px}
+  .view h2{font-size:20px}
+  .sub{margin-bottom:10px}
+  .tabbar{bottom:calc(8px + env(safe-area-inset-bottom));width:min(380px,calc(100% - 32px))}
+  .tab{height:40px;flex-direction:row;gap:8px;font-size:11px;border-radius:20px}
+  #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+  .pleft{padding:4px 0}
+  .p-head{padding-top:12px}
+  .p-status{min-height:22px;font-size:14px}
+  .wave{height:64px;margin-top:4px;margin-bottom:6px}
+  .ptimes{margin-bottom:8px}
+  .card .bands{padding:12px 16px;gap:8px}
+  .band{height:44px;font-size:14px}
+  .drop{margin-top:12px;padding:12px 18px}
+  .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .empty{grid-column:1/-1;padding:28px 16px}
+  .group{margin-bottom:12px}
+  .row{min-height:48px;padding:10px 14px}
+  .dlg{padding:18px}
+}
+
+/* Konten di tengah vertikal (laptop & horizontal) */
+@media (min-width:880px),(orientation:landscape) and (max-height:560px){
+  #track{align-items:stretch}
+  .view{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 112px - env(safe-area-inset-bottom))}
+  #track.settled .view:not(.active){min-height:0}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .view{min-height:calc(100dvh - 72px - env(safe-area-inset-bottom))}
+}
+
+/* Home & Setting tidak bisa di-scroll */
+html.noscroll,html.noscroll body{overflow:hidden;height:100%;overscroll-behavior:none}
+
+/* Muat tanpa scroll di layar pendek */
+@media (orientation:landscape) and (max-height:560px){
+  .view{padding-top:8px;padding-bottom:8px}
+  .band{height:40px}
+  .drop{margin-top:8px;padding:8px 16px}
+  .drop .i{width:36px;height:36px;padding:8px}
+  .panel{display:grid;grid-template-columns:1fr 1fr}
+  .panel>.row{border-top:0;min-height:0;padding:8px 16px}
+  .panel>.row:nth-child(n+3){border-top:1px solid rgba(207,228,251,.8)}
+  .panel>.row:nth-child(even){border-left:1px solid rgba(207,228,251,.8)}
+  .group h3{margin-bottom:4px}
+}
+@media (max-width:879px) and (orientation:portrait) and (max-height:760px){
+  .view{padding-top:10px;padding-bottom:10px}
+  .p-head{padding-top:12px}
+  .p-status{min-height:24px;padding-top:2px}
+  .wave{height:56px;margin-top:4px}
+  .card .bands{padding:2px 16px 12px;gap:8px}
+  .band{height:44px}
+  .drop{margin-top:10px;padding:10px 16px}
+  .drop .s{display:none}
+  .tabbar{bottom:calc(8px + env(safe-area-inset-bottom))}
+  .tab{height:46px}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  #pager{min-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+
+/* Baris atas: Selesai/Rekam + Lanjutkan */
+.toprow{display:flex;flex-direction:column;gap:inherit}
+.toprow .band{flex:none;width:100%}
+.band.amber{background:linear-gradient(155deg,rgba(255,255,255,.5),#ffb340 30%,#c97400);box-shadow:0 10px 26px rgba(255,159,10,.3),inset 0 0 0 1px rgba(255,255,255,.35)}
+
+/* Animasi masuk tombol titik tiga (screen Recording) */
+.more-dots circle{transform-box:fill-box;transform-origin:center}
+.rb.ghost.more-intro{will-change:transform,opacity;animation:moreBtn .85s cubic-bezier(.34,1.56,.64,1) var(--d,0s) backwards}
+.rb.ghost.more-intro::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(10,132,255,.28),rgba(10,132,255,0) 70%);pointer-events:none;animation:moreHalo 1s cubic-bezier(.22,1,.36,1) var(--d,0s) backwards}
+.rb.ghost.more-intro .more-dots circle{animation:moreDot .6s cubic-bezier(.34,1.56,.64,1) calc(var(--d,0s) + .18s + var(--i,0) * .08s) backwards}
+.more-dots circle:nth-child(2){--i:1}
+.more-dots circle:nth-child(3){--i:2}
+@keyframes moreBtn{from{opacity:0;transform:translate3d(16px,0,0) scale(.2)}to{opacity:1;transform:none}}
+@keyframes moreHalo{0%{opacity:0;transform:scale(.3)}35%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+@keyframes moreDot{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.rb.ghost.more-intro,.rb.ghost.more-intro::before,.rb.ghost.more-intro .more-dots circle{animation:none}}
+
+/* Menu titik tiga: tiga titik terbang jadi ikon menu */
+#dMenu{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;overflow:hidden;outline:0}
+#dMenu .mcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 48px);display:flex}
+#dMenu .dlg{position:relative;z-index:1;width:100%;max-height:calc(100dvh - 48px)}
+#dMenu .mbg{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;background:linear-gradient(135deg,#f6f8fc,#e6ecf6);border:1px solid rgba(255,255,255,.85)}
+#dMenu .mshine{position:absolute;top:-20%;bottom:-20%;left:0;width:38%;opacity:0;background:linear-gradient(90deg,transparent,rgba(120,185,255,.22),rgba(255,255,255,.95),rgba(190,160,255,.2),transparent)}
+#dMenu .mfx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#dMenu .mfx i{position:absolute;left:0;top:0;border-radius:50%;opacity:0;will-change:transform,opacity}
+#dMenu .menu button .i{overflow:visible}
+#dMenu::backdrop{background:rgba(8,10,16,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:bdIn .55s cubic-bezier(.16,1,.3,1) both}
+#dMenu.closing::backdrop{animation:bdOut .4s ease both}
+@keyframes bdIn{from{background:rgba(8,10,16,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+@keyframes bdOut{to{background:rgba(8,10,16,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+@media (prefers-reduced-motion:reduce){#dMenu::backdrop,#dMenu.closing::backdrop{animation:none}}
+
+/* Dialog Bagikan, Ganti nama, Hapus */
+#dShare,#dRename,#dConfirm{overflow:hidden}
+#dShare .dlg,#dRename .dlg,#dConfirm .dlg{overflow-x:hidden}
+#dShare::backdrop,#dRename::backdrop,#dConfirm::backdrop{background:rgba(8,10,16,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:bdIn .4s ease both}
+dialog.from-menu::backdrop{animation:none!important}
+#dShare.closing::backdrop,#dRename.closing::backdrop,#dConfirm.closing::backdrop{animation:bdOut .24s ease both!important}
+.hero{position:relative;width:68px;height:68px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;color:#fff;--c:47,140,255;background:linear-gradient(145deg,rgb(var(--c)),color-mix(in srgb,rgb(var(--c)) 65%,#101840));box-shadow:0 10px 26px rgba(var(--c),.45),inset 0 1px 2px rgba(255,255,255,.6);animation:heroIn .7s cubic-bezier(.34,1.7,.5,1) .08s both}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(var(--c),.7);animation:heroRing 1.8s ease-out .35s infinite both;pointer-events:none}
+.hero::after{animation-delay:1.25s}
+.hero svg{width:42px;height:42px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#dShare .dlg{padding-top:16px;padding-bottom:16px}
+#dShare .hero{width:54px;height:54px;margin-bottom:6px}
+#dShare .hero svg{width:34px;height:34px}
+#dShare .actions{margin-top:6px}
+#dRename .hero{--c:135,95,240}
+#dConfirm .hero{--c:235,70,80}
+#dRename .hero.ok{--c:45,170,100;animation:heroOk .5s cubic-bezier(.34,1.7,.5,1) both}
+@keyframes heroIn{from{opacity:0;transform:scale(0) rotate(-140deg)}to{opacity:1;transform:none}}
+@keyframes heroOk{0%{transform:scale(.7)}100%{transform:none}}
+@keyframes heroRing{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.75)}}
+.hero .nd{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;animation:ndPop .5s cubic-bezier(.34,2,.5,1) var(--d) both,ndBeat 1.8s ease-in-out calc(var(--d) + 1s) infinite}
+.hero .ln{stroke-dasharray:1;animation:draw .35s ease-out var(--d) both}
+.hero .flow{fill:#fff;stroke:none;opacity:0;animation:flow 1.8s ease-in-out var(--d) infinite}
+@keyframes ndPop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes ndBeat{15%{transform:scale(1.28)}30%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes flow{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}55%{opacity:1;transform:translate(var(--x),var(--y))}65%,100%{opacity:0;transform:translate(var(--x),var(--y))}}
+.hero .ink{stroke-dasharray:1;animation:ink 2.2s ease-in-out .45s infinite both}
+.hero .pen{animation:pen 2.2s ease-in-out .45s infinite both}
+.hero.typing .pen{animation:tap .2s ease}
+.hero.typing .ink{animation:none}
+@keyframes ink{0%{stroke-dashoffset:1}60%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes pen{0%{transform:translate(0,0)}10%{transform:translate(4px,-3px) rotate(6deg)}20%{transform:translate(8px,0)}30%{transform:translate(12px,-3px) rotate(6deg)}40%{transform:translate(16px,0)}50%{transform:translate(20px,-3px) rotate(6deg)}60%,85%{transform:translate(24px,0)}100%{transform:translate(0,0)}}
+@keyframes tap{40%{transform:translate(12px,-5px) rotate(14deg)}0%,100%{transform:translate(12px,0)}}
+.hero .tick{stroke-width:3.6;stroke-dasharray:1;animation:draw .35s ease-out .05s both}
+.can .lid{transform-box:view-box;transform-origin:31px 11px;animation:lid 1.8s cubic-bezier(.4,0,.3,1.4) .45s infinite}
+.can .body{transform-box:view-box;transform-origin:21px 38px;animation:rattle 1.8s ease .45s infinite}
+@keyframes lid{0%,55%,100%{transform:none}15%,40%{transform:translateY(-4px) rotate(28deg)}}
+@keyframes rattle{55%,85%{transform:none}60%{transform:rotate(-7deg)}67%{transform:rotate(6deg)}74%{transform:rotate(-3deg)}}
+#shred{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+#shred>*{position:absolute;left:0;top:0}
+#shred .bar2{border-radius:9px;opacity:0}
+#shred .bin{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#ff6a72,#a92735);box-shadow:0 14px 34px rgba(215,55,70,.5),inset 0 1px 2px rgba(255,255,255,.6)}
+#shred .bin svg{width:58px;height:58px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#shred .bin .lid{transform-box:view-box;transform-origin:31px 11px}
+#shred .puff{border-radius:50%}
+@media (prefers-reduced-motion:reduce){.hero,.hero *,.hero::before,.hero::after,#dShare::backdrop,#dRename::backdrop,#dConfirm::backdrop{animation:none!important}}
+
+/* Tombol kembali ke menu titik tiga */
+#dShare .dlg,#dRename .dlg,#dConfirm .dlg{position:relative}
+.dlg button.back{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:2px;height:38px;padding:0 14px 0 8px;border-radius:19px;font-weight:700;font-size:14px;color:var(--text);background:rgba(255,255,255,.75);box-shadow:0 3px 12px rgba(25,35,70,.14),inset 0 1px 1px #fff;z-index:2}
+.dlg button.back[hidden]{display:none}
+.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.back:hover svg{transform:translateX(-3px)}
+.back svg{transition:transform .2s}
+.dlg.has-back{padding-top:58px!important}
+#dShare .dlg.has-back{padding-top:14px!important}
+#dMenu.returned:not(.closing)::backdrop{animation:none}
+
+/* Dialog mikrofon */
+#dMic{overflow:hidden}
+#dMic .dlg{overflow-x:hidden}
+#dMic::backdrop{background:rgba(8,10,16,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:bdIn .4s ease both}
+#dMic.closing::backdrop{animation:bdOut .3s ease both!important}
+#dMic .hero{--c:235,70,80;width:76px;height:76px;margin-bottom:16px}
+#dMic .hero.ask{--c:47,140,255}
+#dMic .hero .mic{transform-box:view-box;transform-origin:21px 21px;animation:micWob 2s ease-in-out .7s infinite}
+#dMic .hero .slash{stroke-width:3.8;stroke-dasharray:1;animation:slash 2s cubic-bezier(.5,0,.2,1) .45s infinite both}
+#dMic .hero.ask .slash{display:none}
+@keyframes micWob{0%,30%,60%,100%{transform:none}36%{transform:rotate(-14deg)}43%{transform:rotate(11deg)}50%{transform:rotate(-6deg)}}
+@keyframes slash{0%{stroke-dashoffset:1;opacity:1}22%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+#dMic #micOk{animation:okGlow 1.7s ease-out 1s infinite}
+@keyframes okGlow{0%{box-shadow:0 0 0 0 rgba(10,132,255,.65)}70%,100%{box-shadow:0 0 0 14px rgba(10,132,255,0)}}
+/* Tombol Batal ditekan */
+.dlg button.cancel-pop{background:linear-gradient(145deg,#ff6a72,#c9303d)!important;color:#fff!important;animation:cancelBtn .5s cubic-bezier(.34,1.7,.5,1) both}
+.cancel-pop::before{content:"✕";display:inline-block;margin-right:7px;animation:cancelX .45s cubic-bezier(.34,1.9,.5,1) both}
+@keyframes cancelBtn{0%{transform:scale(.8)}35%{transform:scale(1.16) rotate(-5deg)}55%{transform:scale(1.08) rotate(4deg)}100%{transform:none}}
+@keyframes cancelX{from{transform:rotate(-220deg) scale(0)}to{transform:none}}
+dialog .xfx{position:absolute;pointer-events:none;border-radius:50%;z-index:5}
+/* Kedatangan tombol Lanjutkan dan bar audio */
+.pgbox{position:relative}
+.comet{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:4px solid #3d97ff;box-sizing:border-box;box-shadow:0 0 14px 5px rgba(47,140,255,.7);pointer-events:none;z-index:3}
+.fxspark{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:14}
+.band .fxshine{position:absolute;top:-30%;bottom:-30%;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+@media (prefers-reduced-motion:reduce){#dMic::backdrop,#dMic .hero *,#dMic #micOk,.cancel-pop,.cancel-pop::before{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.41 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-playrev" viewBox="0 0 24 24"><path d="M16 5v14L5 12z"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9V6z"/></symbol>
+  </defs>
+</svg>
+
+<main><div id="pager"><div id="track" class="settled">
+  <section id="view-home" class="view">
+    <div class="players" id="players"></div>
+    <input type="file" id="fileIn" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/opus,audio/flac,audio/webm,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm" hidden>
+    <button class="drop" id="drop" type="button">
+      <svg class="i"><use href="#i-upload"/></svg>
+      <span><b>Tambah File Audio</b><br><span class="s">Pilih atau seret file audio ke sini, lalu putar terbalik atau normal</span></span>
+    </button>
+  </section>
+
+  <section id="view-recordings" class="view">
+    <h2>Rekaman</h2>
+    <p class="sub" id="recSub"></p>
+    <ul class="list" id="list"></ul>
+    <div class="empty hidden" id="empty">Belum ada rekaman</div>
+    <div class="hidden" id="clearWrap" style="margin-top:20px">
+      <button class="drop clear" id="clearAll" type="button"><svg class="i"><use href="#i-trash"/></svg><span><b>Hapus Semua Rekaman</b><br><span class="s">Hapus semua rekaman yang tersimpan</span></span></button>
+    </div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <h2>Pengaturan</h2>
+    <p class="sub">Perubahan berlaku saat Anda menekan putar atau bagikan.</p>
+
+    <div class="group">
+      <h3>Pengaturan Audio</h3>
+      <div class="panel">
+        <label class="row">
+          <span class="grow"><span class="t">Putar Berulang</span><br><span class="s">Ulangi audio sampai Anda menghentikannya</span></span>
+          <span class="switch"><input type="checkbox" id="optLoop"><span></span></span>
+        </label>
+        <div class="row slider-row">
+          <div class="slider-top"><span class="t">Kecepatan Putar</span><span class="val" id="speedVal">1.00x</span></div>
+          <input type="range" id="optSpeed" min="0" max="50" step="0.05" value="1" aria-label="Kecepatan putar">
+        </div>
+        <div class="row slider-row">
+          <div class="slider-top"><span class="t">Ubah Pitch</span><span class="val" id="pitchVal">0 st</span></div>
+          <input type="range" id="optPitch" min="-12" max="12" step="1" value="0" aria-label="Ubah pitch dalam semiton">
+        </div>
+        <div class="row" style="justify-content:flex-end;min-height:0;padding:6px 10px"><button class="reset" id="resetAudio">Atur ulang pengaturan audio</button></div>
+      </div>
+    </div>
+
+  </section>
+</div></div></main>
+
+<nav class="tabbar" aria-label="Menu utama"><div class="wrap"><div class="nav-ind"><i></i></div>
+  <button class="tab" data-tab="home"><svg class="i"><use href="#i-home"/></svg>HOME</button>
+  <button class="tab" data-tab="recordings"><svg class="i"><use href="#i-mic"/></svg>RECORDING</button>
+  <button class="tab" data-tab="settings"><svg class="i"><use href="#i-sliders"/></svg>SETTING</button>
+</div></nav>
+
+<dialog id="dConfirm"><div class="dlg"><div class="hero can" aria-hidden="true"><svg viewBox="0 0 42 42"><g class="body"><path d="M12 13l2 22a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3l2-22"/><path d="M18 19v13M24 19v13"/></g><g class="lid"><path d="M8 11h26M16 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/></g></svg></div>
+  <h3 id="cTitle"></h3><p id="cMsg"></p>
+  <div class="actions"><button class="btn text" data-close>Batal</button><button class="btn danger" id="cOk"></button></div>
+</div></dialog>
+
+<dialog id="dRename"><div class="dlg"><div class="hero" aria-hidden="true"><svg viewBox="0 0 42 42"><path class="ink" pathLength="1" d="M7 37q3-5 6 0t6 0t6 0t6 0"/><g class="pen"><path d="M8 31l2-7L24 10l5 5L15 29z M21 13l5 5"/></g></svg></div>
+  <h3>Ganti Nama</h3>
+  <p>Ganti namanya sesuai yang Anda mau.</p>
+  <form method="dialog" id="renameForm">
+    <div class="field"><label for="rnInput">Nama audio</label><input id="rnInput" maxlength="60" autocomplete="off" placeholder="Nama audio"></div>
+    <div class="actions"><button type="button" class="btn text" data-close>Batal</button><button class="btn primary" value="ok">Simpan nama</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="dMenu"><div class="mbg" aria-hidden="true"><div class="mshine"></div></div><div class="mcard"><div class="dlg">
+  <h3 id="mTitle" style="font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h3>
+  <div class="menu">
+    <button id="mShare"><svg class="i"><use href="#i-share"/></svg>Bagikan</button>
+    <button id="mRename"><svg class="i"><use href="#i-edit"/></svg>Ganti nama</button>
+    <button id="mDelete" class="del"><svg class="i"><use href="#i-trash"/></svg>Hapus</button>
+  </div>
+</div></div><div class="mfx" aria-hidden="true"></div></dialog>
+
+<dialog id="dShare"><div class="dlg"><div class="hero" aria-hidden="true"><svg viewBox="0 0 42 42"><path class="ln" style="--d:.35s" pathLength="1" d="M11 21L31 9"/><path class="ln" style="--d:.45s" pathLength="1" d="M11 21L31 33"/><circle class="nd" style="--d:.2s" cx="11" cy="21" r="6"/><circle class="nd" style="--d:.55s" cx="31" cy="9" r="6"/><circle class="nd" style="--d:.65s" cx="31" cy="33" r="6"/><circle class="flow" style="--d:.9s;--x:20px;--y:-12px" cx="11" cy="21" r="3"/><circle class="flow" style="--d:.9s;--x:20px;--y:12px" cx="11" cy="21" r="3"/></svg></div>
+  <h3>Bagikan Rekaman</h3>
+  <p style="margin-bottom:0">Pilih versi yang ingin dibagikan:</p>
+  <div class="sheet-h">Bagikan seperti tersimpan</div>
+  <button class="opt" data-share="orig"><b>Audio asli</b><span>Bagikan rekaman persis seperti saat disimpan.</span></button>
+  <button class="opt" data-share="rev"><b>Audio terbalik</b><span>Bagikan versi terbalik yang dibuat di aplikasi.</span></button>
+  <div class="sheet-h">Bagikan dengan pengaturan saat ini</div>
+  <button class="opt" data-share="orig-s"><b>Asli dengan pengaturan saat ini</b><span class="ssum"></span></button>
+  <button class="opt" data-share="rev-s"><b>Terbalik dengan pengaturan saat ini</b><span class="ssum"></span></button>
+  <p style="margin:12px 0 0;font-size:13px">Opsi ini mengekspor salinan baru dengan kecepatan dan pitch saat ini.</p>
+  <div class="actions"><button class="btn text" data-close>Batal</button></div>
+</div></dialog>
+
+<dialog id="dMic"><div class="dlg"><div class="hero" aria-hidden="true"><svg viewBox="0 0 42 42"><g class="mic"><rect x="15" y="6" width="12" height="20" rx="6"/><path d="M10 20a11 11 0 0 0 22 0M21 31v6M15 37h12"/></g><path class="slash" pathLength="1" d="M8 7l27 28"/></svg></div>
+  <h3 id="micTitle"></h3><p id="micMsg"></p>
+  <div class="actions"><button class="btn text" id="micLater" data-close></button><button class="btn primary" id="micOk"></button></div>
+</div></dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const SUFFIX = "Reverse Song";
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const ICON_CX = { check: 12, mic: 12, redo: 12, play: 13.5, playrev: 10.5, stop: 12 };
+const bandIcon = n => `<svg class="i" viewBox="${ICON_CX[n] - 8} 0 16 24" style="width:16px"><use width="24" height="24" href="#i-${n}"/></svg>`;
+function setBandIcon(use, n) {
+  use.ownerSVGElement.setAttribute("viewBox", `${ICON_CX[n] - 8} 0 16 24`); use.setAttribute("href", "#i-" + n);
+}
+const fmtDur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const fmtDate = t => new Date(t).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeFile = s => s.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "recording";
+let toastT;
+function toast(msg, ms = 2600) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+$$("dialog").forEach(d => {
+  d.addEventListener("click", e => { if (e.target === d) (d.id === "dMenu" ? closeMenu() : d.close()); });
+  $$("[data-close]", d).forEach(b => b.addEventListener("click", () => d.close()));
+});
+function confirmDlg(title, msg, okLabel) {
+  return new Promise(res => {
+    const d = $("#dConfirm"); $("#cTitle").textContent = title; $("#cMsg").textContent = msg;
+    const ok = $("#cOk"); ok.textContent = okLabel;
+    let result = false;
+    ok.onclick = () => { result = true; d.close(); };
+    d.addEventListener("close", () => res(result), { once: true });
+    d.showModal();
+  });
+}
+
+const S = Object.assign({ loop: false, speed: 1, pitch: 0 }, store.get("rs.settings", {}));
+S.speed = Number.isFinite(+S.speed) ? Math.min(50, Math.max(0, +S.speed)) : 1;
+S.pitch = Number.isFinite(+S.pitch) ? Math.min(12, Math.max(-12, Math.round(+S.pitch))) : 0;
+const liveRate = () => S.speed;
+const isDefaultFx = () => Math.abs(S.speed - 1) < 1e-6 && S.pitch === 0;
+const fxSummary = () => `Kecepatan ${S.speed.toFixed(2).replace(/0$/, "")}x - Pitch ${S.pitch > 0 ? "+" : ""}${S.pitch}`;
+function updateLabels() {
+  $("#speedVal").textContent = S.speed.toFixed(2) + "x";
+  $("#pitchVal").textContent = (S.pitch > 0 ? "+" : "") + S.pitch + " st";
+}
+function syncSettingsUI() {
+  $("#optLoop").checked = S.loop;
+  $("#optSpeed").value = S.speed;
+  $("#optPitch").value = S.pitch;
+  updateLabels();
+}
+let saveT = 0, liveQ = 0;
+function saveSettings() { clearTimeout(saveT); saveT = setTimeout(() => store.set("rs.settings", S), 150); }
+function liveFx() {
+  updateLabels();
+  saveSettings();
+  if (!liveQ) liveQ = requestAnimationFrame(() => { liveQ = 0; applyLive(); });
+}
+$("#optLoop").addEventListener("change", e => { S.loop = e.target.checked; saveSettings(); if (cur.src) cur.src.loop = S.loop; });
+$("#optSpeed").addEventListener("input", e => { S.speed = +e.target.value; liveFx(); });
+$("#optPitch").addEventListener("input", e => { S.pitch = +e.target.value; liveFx(); });
+$("#resetAudio").addEventListener("click", () => { S.speed = 1; S.pitch = 0; syncSettingsUI(); liveFx(); });
+addEventListener("pagehide", () => store.set("rs.settings", S));
+
+const DB = {
+  _db: null,
+  open() {
+    if (this._db) return this._db;
+    return this._db = new Promise((res, rej) => {
+      const r = indexedDB.open("reverse-singing", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("rec", { keyPath: "id" });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  async tx(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction("rec", mode); const st = t.objectStore("rec");
+      const rq = fn(st); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error);
+    });
+  },
+  put(r) { return this.tx("readwrite", s => s.put(r)); },
+  get(id) { return this.tx("readonly", s => s.get(id)); },
+  all() { return this.tx("readonly", s => s.getAll()); },
+  del(id) { return this.tx("readwrite", s => s.delete(id)); },
+  clear() { return this.tx("readwrite", s => s.clear()); }
+};
+const memFallback = new Map();
+let dbOK = true;
+async function dbPut(r) { try { await DB.put(r); } catch { dbOK = false; memFallback.set(r.id, r); } }
+async function dbGet(id) { try { const r = await DB.get(id); if (r) return r; } catch {} return memFallback.get(id); }
+async function dbAll() { let a = []; try { a = await DB.all(); } catch {} return a.concat([...memFallback.values()]).sort((x, y) => y.created - x.created); }
+async function dbDel(id) { memFallback.delete(id); try { await DB.del(id); } catch {} }
+async function dbClear() { memFallback.clear(); try { await DB.clear(); } catch {} }
+
+let ctx = null;
+function getCtx() {
+  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; try { ctx = new AC({ latencyHint: "interactive" }); } catch { ctx = new AC(); } }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+function decode(arrayBuffer) {
+  const c = getCtx();
+  return new Promise((res, rej) => { const p = c.decodeAudioData(arrayBuffer, res, rej); if (p && p.catch) p.catch(rej); });
+}
+function encodeWav(chs, sr) {
+  const n = chs[0].length, nc = chs.length, bytes = n * nc * 2;
+  const buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + bytes, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * nc * 2, true); v.setUint16(32, nc * 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, bytes, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) {
+    const x = Math.max(-1, Math.min(1, chs[c][i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2;
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+const chansOf = ab => Array.from({ length: ab.numberOfChannels }, (_, i) => ab.getChannelData(i));
+const reverseChans = chs => chs.map(c => { const o = new Float32Array(c.length); for (let i = 0, n = c.length; i < n; i++) o[i] = c[n - 1 - i]; return o; });
+
+const PS_T = 0.12;
+function buildShifter(c) {
+  const sr = c.sampleRate, len = Math.round(PS_T * sr);
+  const mk = fn => { const b = c.createBuffer(1, len, sr), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = fn(i / len); return b; };
+  const down = mk(x => x), up = mk(x => 1 - x), fade = mk(x => x < 0.5 ? Math.sqrt(x * 2) : Math.sqrt(2 - x * 2));
+  const input = c.createGain(), output = c.createGain(), dry = c.createGain(), wet = c.createGain();
+  input.connect(dry); dry.connect(output); wet.connect(output);
+  const loopSrc = (buf, off) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, off); return s; };
+  const voices = [0, PS_T / 2].map(off => {
+    const mix = c.createGain(), del = c.createDelay(1), amp = c.createGain(), gDown = c.createGain(), gUp = c.createGain();
+    mix.gain.value = 0; del.delayTime.value = 0; amp.gain.value = 0;
+    loopSrc(down, off).connect(gDown); loopSrc(up, off).connect(gUp);
+    gDown.connect(amp); gUp.connect(amp); amp.connect(del.delayTime);
+    loopSrc(fade, off).connect(mix.gain);
+    input.connect(mix); mix.connect(del); del.connect(wet);
+    return { amp, gDown, gUp };
+  });
+  const set = (st, imm) => {
+    const r = Math.pow(2, st / 12), on = Math.abs(st) > 0.01, isUp = r > 1, A = Math.abs(r - 1) * PS_T;
+    const put = (p, v) => { if (imm) p.value = v; else p.setTargetAtTime(v, c.currentTime, 0.02); };
+    put(dry.gain, on ? 0 : 1); put(wet.gain, on ? 1 : 0);
+    voices.forEach(v => { put(v.amp.gain, A); put(v.gDown.gain, isUp ? 0 : 1); put(v.gUp.gain, isUp ? 1 : 0); });
+  };
+  return { input, output, set };
+}
+let shifter = null;
+function getShifter() {
+  const c = getCtx();
+  if (!shifter || shifter.ctx !== c) {
+    shifter = buildShifter(c); shifter.ctx = c;
+    shifter.output.connect(c.destination); shifter.set(S.pitch, true);
+  }
+  return shifter;
+}
+const decoded = new Map();
+async function getDecoded(rec) {
+  if (decoded.has(rec.id)) return decoded.get(rec.id);
+  const ab = await decode(await rec.wav.arrayBuffer());
+  decoded.set(rec.id, ab); return ab;
+}
+const dirCache = new Map();
+async function getPlayable(rec, dir) {
+  const base = await getDecoded(rec);
+  if (dir !== "rev") return base;
+  if (dirCache.has(rec.id)) return dirCache.get(rec.id);
+  const chs = reverseChans(chansOf(base));
+  const ab = getCtx().createBuffer(chs.length, chs[0].length, base.sampleRate);
+  chs.forEach((c, i) => ab.copyToChannel(c, i));
+  if (dirCache.size > 6) dirCache.delete(dirCache.keys().next().value);
+  dirCache.set(rec.id, ab);
+  return ab;
+}
+function warmUp(rec) { getPlayable(rec, "rev").catch(() => {}); }
+async function exportBlob(rec, dir, withFx) {
+  const base = await getDecoded(rec), sr = base.sampleRate;
+  let chs = chansOf(base);
+  if (dir === "rev") chs = reverseChans(chs);
+  if (!withFx || isDefaultFx()) return encodeWav(chs, sr);
+  const rate = Math.min(100, Math.max(0.1, S.speed));
+  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new AC(chs.length, Math.ceil(chs[0].length / rate) + Math.round(sr * 0.3), sr);
+  const buf = off.createBuffer(chs.length, chs[0].length, sr);
+  chs.forEach((c, i) => buf.copyToChannel(c, i));
+  const src = off.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+  const sh = buildShifter(off); sh.set(S.pitch, true);
+  src.connect(sh.input); sh.output.connect(off.destination); src.start(0);
+  return encodeWav(chansOf(await off.startRendering()), sr);
+}
+
+const BARS = 140;
+const specOut = new Array(BARS).fill(0);
+const specPos = { key: "", pos: null };
+const rawBars = new Float32Array(BARS);
+function readBars(an, buf, out) {
+  an.getByteFrequencyData(buf);
+  const n = buf.length, key = an.context.sampleRate + ":" + an.fftSize;
+  if (specPos.key !== key) {
+    const hz = an.context.sampleRate / an.fftSize, lo = Math.max(1, 80 / hz), hi = Math.min(n - 2, 9000 / hz), pos = new Float32Array(BARS + 1);
+    for (let i = 0; i <= BARS; i++) pos[i] = lo * Math.pow(hi / lo, i / BARS);
+    specPos.key = key; specPos.pos = pos;
+  }
+  const pos = specPos.pos;
+  let m = 0;
+  for (let i = 0; i < BARS; i++) {
+    const a = pos[i], b = pos[i + 1];
+    let v;
+    if (b - a < 1) { const k = Math.floor(a), f = a - k; v = buf[k] * (1 - f) + buf[k + 1] * f; }
+    else { v = 0; for (let k = Math.floor(a), e = Math.min(n - 1, Math.ceil(b)); k <= e; k++) if (buf[k] > v) v = buf[k]; }
+    rawBars[i] = v; if (v > m) m = v;
+  }
+  const pk = an._pk = Math.max(m, (an._pk || 0) * 0.99, 70);
+  for (let i = 0; i < BARS; i++) {
+    const x = Math.min(1, Math.pow(rawBars[i] / pk, 1.5) * (1 + 0.5 * i / BARS));
+    out[i] = Math.max(x, out[i] * 0.8);
+  }
+}
+const peakCache = new Map();
+const FFT_N = 2048;
+const fftWin = Float32Array.from({ length: FFT_N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FFT_N - 1)));
+const fftCos = Float32Array.from({ length: FFT_N / 2 }, (_, i) => Math.cos(2 * Math.PI * i / FFT_N));
+const fftSin = Float32Array.from({ length: FFT_N / 2 }, (_, i) => -Math.sin(2 * Math.PI * i / FFT_N));
+const fftRev = (() => {
+  const r = new Uint16Array(FFT_N), bits = Math.log2(FFT_N);
+  for (let i = 0; i < FFT_N; i++) { let x = i, y = 0; for (let b = 0; b < bits; b++) { y = (y << 1) | (x & 1); x >>= 1; } r[i] = y; }
+  return r;
+})();
+function fft(re, im) {
+  const n = FFT_N;
+  for (let i = 0; i < n; i++) {
+    const j = fftRev[i];
+    if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let i = 0; i < n; i += size) for (let j = 0, k = 0; j < half; j++, k += step) {
+      const a = i + j, b = a + half;
+      const tr = re[b] * fftCos[k] - im[b] * fftSin[k], ti = re[b] * fftSin[k] + im[b] * fftCos[k];
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+}
+function spectrumOf(ab, bins) {
+  const N = FFT_N, H = N / 2, nc = ab.numberOfChannels, len = ab.length, chs = chansOf(ab);
+  const hz = ab.sampleRate / N, lo = Math.max(1, 80 / hz), hi = Math.min(H - 2, 9000 / hz);
+  const pos = Array.from({ length: bins + 1 }, (_, i) => lo * Math.pow(hi / lo, i / bins));
+  const acc = new Float64Array(bins), re = new Float32Array(N), im = new Float32Array(N), mag = new Float32Array(H);
+  const frames = Math.max(1, Math.min(400, Math.floor(len / N)));
+  const stride = Math.max(0, (len - N) / Math.max(1, frames - 1));
+  for (let f = 0; f < frames; f++) {
+    const o = Math.floor(f * stride);
+    for (let i = 0; i < N; i++) {
+      let v = 0;
+      for (let c = 0; c < nc; c++) v += chs[c][o + i] || 0;
+      re[i] = v / nc * fftWin[i]; im[i] = 0;
+    }
+    fft(re, im);
+    for (let k = 0; k < H; k++) mag[k] = Math.hypot(re[k], im[k]) / N;
+    for (let i = 0; i < bins; i++) {
+      const a = pos[i], b = pos[i + 1];
+      let v;
+      if (b - a < 1) { const k = Math.floor(a), fr = a - k; v = mag[k] * (1 - fr) + mag[k + 1] * fr; }
+      else { let sum = 0, cnt = 0; for (let k = Math.floor(a), e = Math.min(H - 1, Math.ceil(b)); k <= e; k++) { sum += mag[k]; cnt++; } v = sum / cnt; }
+      acc[i] += v;
+    }
+  }
+  const db = Array.from(acc, v => 20 * Math.log10(v / frames + 1e-9)), mx = Math.max(...db);
+  return db.map((d, i) => Math.min(1, Math.pow(Math.max(0, (d - (mx - 50)) / 50), 1.2) * (1 + 0.4 * i / bins)));
+}
+function peaksOf(rec, ab, bins = 140) {
+  if (peakCache.has(rec.id)) return peakCache.get(rec.id);
+  const r = spectrumOf(ab, bins);
+  peakCache.set(rec.id, r); return r;
+}
+const waveCols = {};
+function waveColor(name) { return waveCols[name] || (waveCols[name] = getComputedStyle(document.documentElement).getPropertyValue(name).trim()); }
+function drawWave(cv, peaks, progress, colorVar) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv._g || (cv._g = cv.getContext("2d")); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const hi = waveColor("--blue-hi");
+  const n = peaks.length, slot = w / n, bw = Math.max(2, slot * 0.62);
+  for (let i = 0; i < n; i++) {
+    const bh = Math.max(3, peaks[i] * (h - 4)), x = i * slot + (slot - bw) / 2;
+    g.fillStyle = hi;
+    g.beginPath(); g.roundRect ? g.roundRect(x, (h - bh) / 2, bw, bh, bw / 2) : g.rect(x, (h - bh) / 2, bw, bh); g.fill();
+  }
+}
+const setTxt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const sstep = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+const reduceMotion = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const shownPeaks = p => p.lastDir === "rev" ? [...p.peaks].reverse() : p.peaks;
+function animateWave(p) {
+  if (reduceMotion()) return;
+  cancelAnimationFrame(p.waRaf);
+  const t0 = performance.now(), D = 1500, W = 0.18;
+  p.wa = true;
+  const step = now => {
+    if (!p.rec || !p.peaks || p.state === "recording") { p.wa = false; return; }
+    const T = Math.min(1, (now - t0) / D), front = T * (1 + W);
+    const src = shownPeaks(p), n = src.length;
+    drawWave(p.cv, src.map((v, i) => v * sstep((front - i / n) / W)), 1, "--blue-hi");
+    if (T < 1) p.waRaf = requestAnimationFrame(step);
+    else { p.wa = false; p.pkey = null; }
+  };
+  p.waRaf = requestAnimationFrame(step);
+}
+function startRenderMode(p) {
+  cancelAnimationFrame(p.waRaf); p.wa = false;
+  drawWave(p.cv, new Array(140).fill(0), null);
+}
+function movePlayhead(p, f) {
+  const cv = p.cv, w = cv.clientWidth;
+  p.phf = f;
+  if (!w) return;
+  const st = p.ph.style;
+  st.top = cv.offsetTop + "px"; st.height = cv.clientHeight + "px";
+  st.transform = `translateX(${(cv.offsetLeft + 3 + f * (w - 6)).toFixed(1)}px)`;
+}
+function paintSeek(p, f) {
+  if (p.seeking) return;
+  movePlayhead(p, f);
+  const sk = p.sk, v = String(Math.round(f * 1000));
+  if (sk.value !== v) sk.value = v;
+  const pct = (f * 100).toFixed(1) + "%";
+  if (p.pct !== pct) { p.pct = pct; sk.style.setProperty("--pct", pct); }
+}
+
+const cur = { key: null, src: null, startT: 0, dur: 0, raf: 0, pos: 0, last: 0, eff: 1 };
+const RATE_TC = 0.012;
+function applyLive() {
+  if (shifter) shifter.set(S.pitch);
+  if (!cur.src || !ctx) return;
+  cur.src.playbackRate.setTargetAtTime(liveRate(), ctx.currentTime, RATE_TC);
+}
+function stopPlayback() {
+  if (cur.src) { cur.src.onended = null; try { cur.src.stop(); } catch {} try { cur.src.disconnect(); } catch {} }
+  cancelAnimationFrame(cur.raf);
+  cur.src = null; cur.key = null; paintPlayState(); paintProgress(null);
+}
+function doSeek(n, f) {
+  const p = P[n]; if (!p.rec) return;
+  f = Math.min(0.995, Math.max(0, f));
+  p.startFrac = f;
+  if (cur.key && cur.key.startsWith(p.rec.id + ":")) {
+    const dir = cur.key.split(":")[1];
+    stopPlayback();
+    togglePlay(p.rec, dir, f);
+  }
+}
+async function togglePlay(rec, dir, startFrac) {
+  const key = rec.id + ":" + dir;
+  if (cur.key === key) { stopPlayback(); return; }
+  stopPlayback();
+  cur.key = key; paintPlayState(true);
+  const pl = P[1];
+  let off = 0;
+  if (pl.rec && pl.rec.id === rec.id) { off = startFrac != null ? startFrac : (pl.startFrac || 0); pl.startFrac = 0; }
+  else if (startFrac != null) off = startFrac;
+  let ab;
+  try { ab = await getPlayable(rec, dir); }
+  catch { if (cur.key === key) stopPlayback(); toast("Audio ini tidak bisa diputar."); return; }
+  if (cur.key !== key) return;
+  const c = getCtx(), src = c.createBufferSource();
+  src.buffer = ab; src.loop = S.loop;
+  src.playbackRate.value = liveRate();
+  src.connect(getShifter().input);
+  src.onended = () => { if (cur.src === src) stopPlayback(); };
+  cur.src = src; cur.dur = ab.duration; cur.startT = c.currentTime;
+  cur.pos = off * ab.duration; cur.last = cur.startT; cur.eff = liveRate();
+  src.start(cur.startT, off * ab.duration);
+  paintPlayState();
+  const tick = () => {
+    if (!cur.src) return;
+    const now = c.currentTime;
+    if (now > cur.startT) {
+      const dt = Math.min(0.25, now - Math.max(cur.last, cur.startT));
+      cur.eff += (liveRate() - cur.eff) * (1 - Math.exp(-dt / RATE_TC));
+      cur.pos += cur.eff * dt;
+      if (S.loop) cur.pos %= cur.dur;
+    }
+    cur.last = now;
+    paintProgress(Math.min(1, cur.pos / cur.dur)); cur.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function paintPlayState() {
+  $$("[data-play]").forEach(b => {
+    const key = b.dataset.rec + ":" + b.dataset.play, on = cur.key === key;
+    b.classList.toggle("is-on", on);
+    if (b.classList.contains("band")) {
+      const rev = b.dataset.play === "rev";
+      b.querySelector(".lbl").textContent = on ? "Berhenti" : (rev ? "Putar Terbalik" : "Putar Asli");
+      setBandIcon(b.querySelector("use"), on ? "stop" : (rev ? "playrev" : "play"));
+      b.setAttribute("aria-label", on ? "Hentikan" : (rev ? "Putar audio terbalik" : "Putar audio asli"));
+    } else {
+      b.querySelector("use").setAttribute("href", on ? "#i-stop" : (b.dataset.play === "rev" ? "#i-playrev" : "#i-play"));
+      b.setAttribute("aria-label", (on ? "Hentikan audio " : "Putar audio ") + (b.dataset.play === "rev" ? "terbalik" : "asli"));
+    }
+  });
+}
+function paintProgress(f) {
+  const [id, dir] = cur.key ? cur.key.split(":") : [null, null];
+  $$(".bar i").forEach(i => {
+    const mine = f != null && i.dataset.rec === id;
+    i.style.width = mine ? (f * 100).toFixed(1) + "%" : "0"; 
+  });
+  for (const n of [1]) {
+    const p = P[n]; if (!p.rec || !p.peaks || p.state === "recording" || p.mode === "import") continue;
+    const mine = f != null && p.rec.id === id;
+    p.lastDir = mine ? dir : p.lastDir;
+    if (mine) {
+      paintSeek(p, f);
+      if (!p.seeking) setTxt(p.tc, fmtDur(f * p.rec.duration));
+    } else {
+      setTxt(p.tc, fmtDur((p.startFrac || 0) * p.rec.duration));
+      paintSeek(p, p.startFrac || 0);
+    }
+    const pkey = "s" + p.lastDir;
+    if (p.wa || p.pkey === pkey) continue;
+    p.pkey = pkey;
+    drawWave(p.cv, shownPeaks(p), 1, "--blue-hi");
+  }
+}
+
+const P = { 1: mkPlayer(1) };
+function mkPlayer(n) { return { n, state: "idle", rec: null, peaks: null, lastDir: "orig", msg: "", err: false, cv: null }; }
+const STATUS = {
+  idle: "Ketuk Rekam Suara untuk mulai", recording: "Merekam… Ketuk Selesai untuk berhenti",
+  processing: "Memproses audio…", ready: "Siap! Putar audio terbalik atau asli"
+};
+const playersEl = $("#players");
+playersEl.innerHTML = [1].map(n => `
+  <article class="card" data-p="${n}">
+    <div class="pleft">
+    <div class="p-head"><h3>Rekaman</h3></div>
+    <div class="p-status" data-status></div>
+    <canvas class="wave" data-wave aria-hidden="true"></canvas>
+    <div class="playhead" data-ph></div>
+    <div class="pgroup" data-pgroup><div class="pgclip"><div class="pgbox">
+      <div class="ptitle" data-ptitle></div>
+      <input type="range" class="seek" data-seek min="0" max="1000" step="1" value="0" aria-label="Posisi lagu">
+      <div class="ptimes"><span data-tcur>0:00</span><span data-ttot></span></div>
+    </div></div></div>
+    </div>
+    <div class="bands">
+      <div class="toprow" data-toprow>
+        <button class="band red" data-rec-btn>${bandIcon("mic")}<span class="lbl">Rekam Suara</span></button>
+        <button class="band amber hidden" data-cont-btn>${bandIcon("play")}<span class="lbl">Lanjutkan</span></button>
+      </div>
+      <div class="stopwrap" data-stopwrap inert><div class="stopclip"><div class="stopbox"><button class="band red stop" data-stop-btn>${bandIcon("stop")}<span class="lbl">Selesai</span></button></div></div></div>
+      <button class="band green" data-play="rev" disabled>${bandIcon("playrev")}<span class="lbl">Putar Terbalik</span></button>
+      <button class="band blue" data-play="orig" disabled>${bandIcon("play")}<span class="lbl">Putar Asli</span></button>
+    </div>
+  </article>`).join("");
+for (const n of [1]) {
+  const el = $(`[data-p="${n}"]`); P[n].el = el; P[n].cv = $("[data-wave]", el); P[n].ph = $("[data-ph]", el); P[n].sk = $("[data-seek]", el); P[n].ti = $("[data-ptitle]", el); P[n].tc = $("[data-tcur]", el); P[n].tt = $("[data-ttot]", el);
+  const sk = P[n].sk;
+  sk.addEventListener("pointerdown", () => { P[n].seeking = true; });
+  sk.addEventListener("input", () => {
+    const f = sk.value / 1000, pl = P[n], pct = (f * 100).toFixed(1) + "%";
+    pl.pct = pct; sk.style.setProperty("--pct", pct); movePlayhead(pl, f);
+    if (pl.rec) setTxt(pl.tc, fmtDur(f * pl.rec.duration));
+  });
+  sk.addEventListener("change", () => doSeek(n, sk.value / 1000));
+  $("[data-rec-btn]", el).addEventListener("click", () => onRecBtn(n));
+  $("[data-cont-btn]", el).addEventListener("click", () => { if (!rec && P[n].rec && P[n].rec.source !== "file" && P[n].state !== "processing") startRecording(n, true); });
+  $("[data-stop-btn]", el).addEventListener("click", () => { if (rec && rec.n === n) stopRecording(); });
+  $$("[data-play]", el).forEach(b => b.addEventListener("click", () => { if (P[n].rec) togglePlay(P[n].rec, b.dataset.play); }));
+}
+let rec = null;
+const recLocked = () => P[1].state === "recording";
+function renderPlayer(n) {
+  const p = P[n], el = p.el, busy = rec && rec.n !== n || (rec == null && Object.values(P).some(q => q.state === "processing"));
+  const rc = p.state === "recording", imp = p.mode === "import";
+  const recBtn = $("[data-rec-btn]", el), lbl = $(".lbl", recBtn), use = $("use", recBtn);
+  const status = $("[data-status]", el), sw = $("[data-stopwrap]", el);
+  p.pkey = null;
+  status.textContent = p.msg || STATUS[p.state]; status.classList.toggle("err", p.err);
+  recBtn.classList.toggle("recording", rc);
+  const done = !!p.rec && !rc && !p.saved;
+  lbl.textContent = rc ? "Sedang Merekam" : (done ? "Selesai" : "Rekam Suara");
+  setBandIcon(use, done ? "check" : "mic");
+  recBtn.classList.toggle("red", !done); recBtn.classList.toggle("green", done);
+  const cont = $("[data-cont-btn]", el), showCont = !!p.rec && !rc && !imp && p.rec.source !== "file";
+  cont.classList.toggle("hidden", !showCont);
+  $("[data-toprow]", el).classList.toggle("two", showCont);
+  cont.disabled = p.state === "processing" || !!busy;
+  recBtn.disabled = rc || p.state === "processing" || !!busy;
+  sw.classList.toggle("show", rc); sw.inert = !rc;
+  document.body.classList.toggle("rec-lock", rc); $(".tabbar").inert = rc;
+  $("#drop").disabled = rc || p.state === "processing";
+  $$("[data-play]", el).forEach(b => { b.disabled = !p.rec || rc || p.state === "processing"; b.dataset.rec = p.rec ? p.rec.id : ""; });
+  const rid = p.rec ? p.rec.id : "";
+  if (p.lastRid !== rid) { p.lastRid = rid; p.startFrac = 0; if (rid && p.peaks) animateWave(p); }
+  const show = rc || imp || !!p.rec, mine = !!(cur.key && p.rec && cur.key.startsWith(p.rec.id + ":"));
+  $("[data-pgroup]", el).classList.toggle("show", show);
+  p.ph.classList.toggle("on", !!p.rec && !rc && !imp);
+  movePlayhead(p, p.phf || 0);
+  el.classList.toggle("has", show);
+  if (show) {
+    setTxt(p.ti, rc ? "Merekam…" : imp ? p.importName : p.rec.base);
+    setTxt(p.tt, rc || imp ? "" : fmtDur(p.rec.duration));
+  }
+  p.sk.disabled = rc || imp || p.state === "processing" || !p.rec;
+  if (rc || imp) { setTxt(p.tc, "0:00"); paintSeek(p, 0); }
+  else if (!mine && show) { const sf = p.startFrac || 0; setTxt(p.tc, fmtDur(sf * p.rec.duration)); paintSeek(p, sf); }
+  if (!rc && !imp) {
+    if (p.rec && p.peaks) { if (!p.wa) drawWave(p.cv, shownPeaks(p), 1, "--blue-hi"); }
+    else drawWave(p.cv, new Array(140).fill(0), null);
+  }
+  paintPlayState();
+  const ready = !!p.rec && !rc && !imp && p.state !== "processing", akey = ready ? rid : "";
+  if (p.akey !== akey) { p.akey = akey; if (ready) queueArrival(p); }
+}
+const renderAllPlayers = () => [1].forEach(renderPlayer);
+
+async function onRecBtn(n) {
+  if (rec) return;
+  const p = P[n];
+  if (p.rec && !p.saved && p.state !== "processing") { await saveCurrent(n); return; }
+  startRecording(n);
+}
+async function saveCurrent(n) {
+  const p = P[n];
+  await dbPut(p.rec);
+  p.saved = true;
+  renderAllPlayers();
+  toast(dbOK ? "Rekaman tersimpan" : "Rekaman tidak bisa disimpan permanen di browser ini");
+  if ($("#view-recordings").classList.contains("active")) renderList();
+}
+async function startRecording(n, append) {
+  stopPlayback();
+  const p = P[n]; p.err = false; p.msg = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    p.err = true; p.msg = "Perekaman tidak didukung di browser ini. Coba Chrome, Edge, Firefox, atau Safari versi terbaru lewat HTTPS."; renderAllPlayers(); return;
+  }
+  let stream;
+  try { stream = await getMicStream(); stream.getAudioTracks().forEach(t => { t.enabled = true; }); }
+  catch (e) {
+    p.err = true;
+    p.msg = e && e.name === "NotAllowedError" ? "Akses mikrofon diblokir. Izinkan mikrofon untuk situs ini, lalu coba lagi." : "Perekaman gagal. Coba lagi.";
+    if (e && e.name === "NotAllowedError") showMic("denied");
+    renderAllPlayers(); return;
+  }
+  const c = getCtx();
+  const an = c.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0; an.minDecibels = -90; an.maxDecibels = -10;
+  const msrc = c.createMediaStreamSource(stream); msrc.connect(an);
+  const sink = c.createGain(); sink.gain.value = 0; an.connect(sink); sink.connect(c.destination);
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
+  let mr; try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+  catch { stream.getTracks().forEach(t => t.stop()); p.err = true; p.msg = "Perekaman gagal. Coba lagi."; renderAllPlayers(); return; }
+  rec = { n, mr, stream, an, msrc, sink, chunks: [], t0: performance.now(), raf: 0, mime: mr.mimeType, append: !!append && !!p.rec };
+  mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+  mr.onerror = () => failRecording(n);
+  mr.onstop = () => finishRecording(n, rec);
+  mr.start(200);
+  p.state = "recording"; renderAllPlayers(); liveMeter(n);
+}
+function liveMeter(n) {
+  const r = rec, p = P[n]; if (!r) return;
+  const buf = new Uint8Array(r.an.frequencyBinCount);
+  const loop = () => {
+    if (rec !== r) return;
+    readBars(r.an, buf, specOut);
+    drawWave(p.cv, specOut, 1, "--blue-hi");
+    setTxt(p.tc, fmtDur((performance.now() - r.t0) / 1000));
+    r.raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopRecording() {
+  if (!rec) return;
+  P[rec.n].state = "processing"; P[rec.n].msg = ""; renderAllPlayers();
+  try { rec.mr.state !== "inactive" && rec.mr.stop(); } catch { failRecording(rec.n); }
+}
+function teardownRecording(r) {
+  cancelAnimationFrame(r.raf);
+  try { r.msrc.disconnect(); r.an.disconnect(); r.sink.disconnect(); } catch {}
+  r.stream.getTracks().forEach(t => { t.enabled = false; });
+  if (rec === r) rec = null;
+}
+function failRecording(n, r = rec) {
+  if (r) teardownRecording(r);
+  P[n].state = P[n].rec ? "ready" : "idle"; P[n].err = true; P[n].msg = "Perekaman gagal. Coba lagi."; renderAllPlayers();
+}
+async function finishRecording(n, r) {
+  teardownRecording(r);
+  const p = P[n];
+  try {
+    const blob = new Blob(r.chunks, { type: r.mime || "audio/webm" });
+    if (!blob.size) throw 0;
+    const ab = await decode(await blob.arrayBuffer());
+    if (ab.duration < 0.25) throw 0;
+    if (r.append && p.rec) {
+      const item = p.rec, old = await getDecoded(item), sr = old.sampleRate;
+      const A = chansOf(old), B = chansOf(ab), nc = Math.max(A.length, B.length), len = old.length + ab.length;
+      const chs = Array.from({ length: nc }, (_, c) => {
+        const o = new Float32Array(len);
+        o.set(A[Math.min(c, A.length - 1)], 0); o.set(B[Math.min(c, B.length - 1)], old.length);
+        return o;
+      });
+      const merged = getCtx().createBuffer(nc, len, sr);
+      chs.forEach((c, i) => merged.copyToChannel(c, i));
+      item.wav = encodeWav(chs, sr); item.duration = merged.duration;
+      await dbPut(item);
+      decoded.set(item.id, merged); dirCache.delete(item.id); peakCache.delete(item.id);
+      p.peaks = peaksOf(item, merged); p.lastDir = "orig"; p.startFrac = 0; warmUp(item);
+      p.state = "ready"; p.saved = false; p.err = false; p.msg = dbOK ? "" : "Siap diputar, tetapi gagal menyimpan.";
+      renderAllPlayers(); animateWave(p);
+      if ($("#view-recordings").classList.contains("active")) renderList();
+      return;
+    }
+    const wav = encodeWav(chansOf(ab), ab.sampleRate);
+    const d = new Date();
+    const base = `Rekaman ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`;
+    const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), base, player: n, created: Date.now(), duration: ab.duration, wav };
+    await dbPut(item);
+    decoded.set(item.id, ab);
+    p.rec = item; p.peaks = peaksOf(item, ab); p.lastDir = "orig"; warmUp(item); p.saved = false;
+    p.state = "ready"; p.err = false; p.msg = dbOK ? "" : "Siap diputar, tetapi gagal menyimpan.";
+    store.set("rs.current." + n, item.id);
+  } catch {
+    p.state = p.rec ? "ready" : "idle"; p.err = true; p.msg = "Pemrosesan audio gagal. Coba rekam lagi.";
+  }
+  renderAllPlayers();
+  if ($("#view-recordings").classList.contains("active")) renderList();
+}
+const fileIn = $("#fileIn"), drop = $("#drop");
+drop.addEventListener("click", () => fileIn.click());
+fileIn.addEventListener("change", () => { const f = fileIn.files[0]; fileIn.value = ""; importFile(f); });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => importFile(e.dataTransfer.files[0]));
+addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", e => e.preventDefault());
+async function importFile(file) {
+  if (!file) return;
+  const p = P[1];
+  if (rec || p.state === "processing") { toast("Tunggu proses yang sedang berjalan selesai."); return; }
+  stopPlayback();
+  const base = file.name.replace(/\.[^.]+$/, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Audio";
+  p.state = "processing"; p.mode = "import"; p.importName = base; p.err = false; p.msg = "Merender lagu…";
+  renderAllPlayers(); startRenderMode(p);
+  try {
+    if (file.size > 80 * 1024 * 1024) throw "big";
+    const ab = await decode(await file.arrayBuffer());
+    if (ab.duration > 600) throw "long";
+    const wav = encodeWav(chansOf(ab), ab.sampleRate);
+    const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), base, player: 1, source: "file", created: Date.now(), duration: ab.duration, wav };
+    await dbPut(item);
+    decoded.set(item.id, ab);
+    p.mode = null;
+    p.rec = item; p.peaks = peaksOf(item, ab); p.lastDir = "orig"; warmUp(item); p.saved = false;
+    p.state = "ready"; p.msg = dbOK ? "" : "Siap diputar, tetapi gagal menyimpan.";
+    store.set("rs.current.1", item.id);
+    toast("File audio ditambahkan");
+  } catch (e) {
+    p.mode = null;
+    p.state = p.rec ? "ready" : "idle"; p.err = true;
+    p.msg = e === "long" ? "Audio terlalu panjang (maksimal 10 menit)." : e === "big" ? "File terlalu besar (maksimal 80 MB)." : "File audio tidak bisa dibaca. Coba format lain (MP3, WAV, M4A, atau OGG).";
+  }
+  renderAllPlayers();
+}
+async function restorePlayers() {
+  for (const n of [1]) {
+    const id = store.get("rs.current." + n, null); if (!id) continue;
+    const item = await dbGet(id); if (!item) continue;
+    try { const ab = await getDecoded(item); P[n].rec = item; P[n].saved = true; P[n].peaks = peaksOf(item, ab); P[n].state = "ready"; warmUp(item); } catch {}
+  }
+  renderAllPlayers();
+}
+
+let items = [], listIntro = null;
+async function renderList() {
+  items = await dbAll();
+  const introBase = listIntro; listIntro = null;
+  const ul = $("#list"); ul.innerHTML = "";
+  $("#empty").classList.toggle("hidden", items.length > 0);
+  $("#clearWrap").classList.toggle("hidden", items.length === 0);
+  $("#recSub").textContent = items.length ? `${items.length} tersimpan di perangkat ini` : "";
+  for (const it of items) {
+    const li = document.createElement("li"); li.className = "item"; li.dataset.id = it.id;
+    li.innerHTML = `
+      <div class="item-main">
+        <div class="item-name">${esc(it.base)}</div>
+        <div class="item-meta">${fmtDur(it.duration)}<br>${fmtDate(it.created)}</div>
+        <div class="bar"><i data-rec="${it.id}"></i></div>
+      </div>
+      <div class="item-actions">
+        <button class="rb green" data-play="rev" data-rec="${it.id}" aria-label="Putar audio terbalik" title="Putar terbalik"><svg class="i"><use href="#i-playrev"/></svg></button>
+        <button class="rb blue" data-play="orig" data-rec="${it.id}" aria-label="Putar audio asli" title="Putar asli"><svg class="i"><use href="#i-play"/></svg></button>
+        <button class="rb ghost" data-more aria-label="Opsi lainnya" title="Opsi lainnya"><svg class="i more-dots" viewBox="0 0 24 24"><circle cx="12" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg></button>
+      </div>`;
+    $$("[data-play]", li).forEach(b => b.addEventListener("click", () => togglePlay(it, b.dataset.play)));
+    const moreBtn = $("[data-more]", li);
+    moreBtn.addEventListener("click", () => openMenu(it));
+    if (introBase != null && !reduceMotion()) {
+      moreBtn.style.setProperty("--d", (introBase + Math.min(items.indexOf(it), 8) * 0.08).toFixed(2) + "s");
+      moreBtn.classList.add("more-intro");
+      moreBtn.addEventListener("animationend", e => { if (e.target === moreBtn) moreBtn.classList.remove("more-intro"); });
+    }
+    li.addEventListener("click", e => { if (!e.target.closest("button")) reloadItem(it); });
+    ul.appendChild(li);
+  }
+  paintPlayState();
+}
+const reloading = new Set();
+async function reloadItem(it) {
+  if (reloading.has(it.id)) return;
+  reloading.add(it.id);
+  decoded.delete(it.id); dirCache.delete(it.id); peakCache.delete(it.id);
+  try {
+    const fresh = (await dbGet(it.id)) || it;
+    const ab = await getDecoded(fresh);
+    await getPlayable(fresh, "rev");
+    const pk = peaksOf(fresh, ab);
+    const pl = P[1];
+    let loaded = false;
+    if (rec || pl.state === "processing") toast("Tunggu proses yang sedang berjalan selesai.");
+    else {
+      loaded = true;
+      pl.rec = fresh; pl.saved = true; pl.peaks = pk; pl.lastDir = "orig"; pl.state = "ready"; pl.err = false; pl.msg = "";
+      store.set("rs.current.1", fresh.id);
+      toast("Dimuat ke Home", 1400);
+    }
+    await renderList(); renderAllPlayers();
+    if (loaded) animateWave(pl);
+  } catch { toast("Audio ini tidak bisa dimuat ulang."); }
+  finally { reloading.delete(it.id); }
+}
+function clearPlayer(n) {
+  Object.assign(P[n], { rec: null, peaks: null, state: "idle", msg: "", err: false });
+  store.set("rs.current." + n, null);
+}
+function vanish(li, delay) {
+  if (reduceMotion()) { li.remove(); return Promise.resolve(); }
+  const h = li.offsetHeight;
+  li.style.overflow = "hidden"; li.style.pointerEvents = "none";
+  const a = li.animate([
+    { height: h + "px", opacity: 1, transform: "translateX(0)", marginTop: "0px" },
+    { height: h + "px", opacity: 0, transform: "translateX(40px) scale(.96)", marginTop: "0px", offset: 0.55 },
+    { height: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px", opacity: 0, transform: "translateX(40px) scale(.96)", marginTop: "-10px" }
+  ], { duration: 560, delay, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" });
+  return a.finished.then(() => li.remove(), () => li.remove());
+}
+let menuItem = null, menuClosing = false;
+const menuBtnFor = it => it ? $(`#list [data-id="${it.id}"] [data-more]`) : null;
+
+/* Satu garis waktu (ms): maju saat membuka, mundur saat menutup */
+const MT = 1250;
+const M = { t: 0, raf: 0, geo: null, btn: null, done: null };
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const outCubic = p => 1 - Math.pow(1 - p, 3);
+const inOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const outBack = (p, k = 1.7) => 1 + (k + 1) * Math.pow(p - 1, 3) + k * Math.pow(p - 1, 2);
+const mix = (a, b, p) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], p))).join(",")})`;
+const rgb = c => (c.match(/[\d.]+/g) || [80, 90, 110]).slice(0, 3).map(Number);
+const GLOW = [[47, 140, 255], [140, 100, 255], [255, 80, 90]];
+const TRAIL = 7, SPARK = 8;
+
+const fxDots = (() => {
+  const box = $("#dMenu .mfx");
+  const make = () => box.appendChild(document.createElement("i"));
+  return [0, 1, 2].map(() => ({
+    ring: make(),
+    spark: Array.from({ length: SPARK }, make),
+    trail: Array.from({ length: TRAIL }, make),
+    head: make()
+  }));
+})();
+
+function put(el, x, y, w, h, o, rot = 0) {
+  el.style.width = w + "px"; el.style.height = h + "px"; el.style.opacity = o;
+  el.style.transform = `translate(${x - w / 2}px,${y - h / 2}px) rotate(${rot}rad)`;
+}
+function menuParts() {
+  const d = $("#dMenu");
+  return { d, card: $(".mcard", d), bg: $(".mbg", d), shine: $(".mshine", d), dlg: $(".dlg", d), title: $("#mTitle"), rows: $$(".menu button", d) };
+}
+function menuMeasure() {
+  const p = menuParts();
+  [p.title, ...p.rows, ...p.rows.flatMap(r => [$(".i", r), r.lastChild.nodeType === 1 ? r.lastChild : null])].forEach(el => { if (el) { el.style.transform = el.style.opacity = el.style.clipPath = el.style.filter = ""; } });
+  const D = p.d.getBoundingClientRect(), C = p.card.getBoundingClientRect();
+  const rel = r => ({ x: r.left - D.left, y: r.top - D.top, w: r.width, h: r.height });
+  const card = rel(C);
+  const btn = M.btn && M.btn.isConnected ? M.btn : null;
+  const B = btn ? rel(btn.getBoundingClientRect()) : { x: card.x + card.w / 2 - 22, y: card.y + card.h / 2 - 22, w: 44, h: 44 };
+  const sv = btn ? $("svg", btn).getBoundingClientRect().width || 24 : 24;
+  const bx = B.x + B.w / 2, by = B.y + B.h / 2;
+  const dots = p.rows.map((row, i) => {
+    const r = rel($(".i", row).getBoundingClientRect());
+    return {
+      x0: bx, y0: by + (i - 1) * sv / 4, x1: r.x + r.w / 2, y1: r.y + r.h / 2,
+      c0: rgb(btn ? getComputedStyle(btn).color : "rgb(82,92,112)"), c1: rgb(getComputedStyle(row).color)
+    };
+  });
+  const size = Math.min(B.w, B.h) || 44;
+  M.geo = { card, from: { x: bx - size / 2, y: by - size / 2, w: size, h: size }, dots, d0: sv / 6 };
+}
+
+/* Label dibungkus span supaya bisa digeser sendiri */
+$$("#dMenu .menu button").forEach(b => {
+  const n = b.lastChild, span = document.createElement("span");
+  span.textContent = n.textContent.trim(); b.replaceChild(span, n);
+});
+
+function dotPos(g, i, t) {
+  const d = g.dots[i], a = 110 + i * 75, p = inOut(seg(t, a, a + 470));
+  // anticipation: titik sedikit merapat sebelum meluncur
+  const squeeze = Math.sin(seg(t, 0, 150) * Math.PI);
+  const sy = lerp(d.y0, g.dots[1].y0, squeeze * .55);
+  // lintasan melengkung (bezier)
+  const cx = Math.max(8, Math.min(d.x0, d.x1) - 20 + i * 38), cy = Math.min(d.y0, d.y1) - 110 + i * 62;
+  const q = 1 - p;
+  return { x: q * q * d.x0 + 2 * q * p * cx + p * p * d.x1, y: q * q * sy + 2 * q * p * cy + p * p * d.y1, p, end: a + 470 };
+}
+
+function menuRender(t) {
+  const g = M.geo; if (!g) return;
+  const p = menuParts(), C = g.card, F = g.from;
+
+  /* Kartu: melebar dulu, lalu meninggi, seperti cairan */
+  const pw = seg(t, 70, 620), ph = seg(t, 150, 760);
+  const w = lerp(F.w, C.w, outBack(pw, 1.15)), h = lerp(F.h, C.h, outBack(ph, 1.25));
+  const cx = lerp(F.x + F.w / 2, C.x + C.w / 2, outCubic(seg(t, 70, 600)));
+  const cy = lerp(F.y + F.h / 2, C.y + C.h / 2, inOut(seg(t, 90, 690)));
+  const x = cx - w / 2, y = cy - h / 2;
+  const rad = lerp(F.w / 2, 32, outCubic(seg(t, 180, 700)));
+  const lift = outCubic(seg(t, 60, 600));
+  Object.assign(p.bg.style, {
+    transform: `translate(${x}px,${y}px)`, width: w + "px", height: h + "px", borderRadius: rad + "px",
+    opacity: seg(t, 0, 90),
+    boxShadow: `0 ${24 * lift}px ${64 * lift}px rgba(0,0,0,${.35 * lift}),0 0 ${44 * Math.sin(seg(t, 80, 900) * Math.PI)}px rgba(90,140,255,.55)`
+  });
+  p.dlg.style.clipPath = t >= MT ? "" : `inset(${Math.max(0, y - C.y)}px ${Math.max(0, C.x + C.w - x - w)}px ${Math.max(0, C.y + C.h - y - h)}px ${Math.max(0, x - C.x)}px round ${rad}px)`;
+
+  const sh = seg(t, 620, 1120);
+  p.shine.style.opacity = Math.sin(sh * Math.PI);
+  p.shine.style.transform = `translateX(${lerp(-130, 330, inOut(sh))}%) skewX(-18deg)`;
+
+  const tp = seg(t, 330, 800);
+  p.title.style.opacity = outCubic(tp);
+  p.title.style.transform = `translateY(${(1 - outBack(tp)) * 22}px)`;
+  p.title.style.filter = tp < 1 ? `blur(${(1 - tp) * 8}px)` : "";
+
+  g.dots.forEach((d, i) => {
+    const fx = fxDots[i], now = dotPos(g, i, t), prev = dotPos(g, i, t - 16);
+    const vx = now.x - prev.x, vy = now.y - prev.y, v = Math.hypot(vx, vy), ang = Math.atan2(vy, vx);
+    const end = now.end, glow = Math.sin(now.p * Math.PI);
+    const col = mix(mix(d.c0, d.c1, now.p).match(/\d+/g).map(Number), GLOW[i], Math.min(1, glow * 1.3));
+
+    /* kepala komet */
+    const size = g.d0 + glow * 9, stretch = Math.min(v * 1.1, 24);
+    put(fx.head, now.x, now.y, size + stretch, Math.max(g.d0, size - stretch * .15), 1 - seg(t, end - 20, end + 70), v > .4 ? ang : 0);
+    fx.head.style.background = col;
+    fx.head.style.boxShadow = `0 0 ${18 * glow}px ${4 * glow}px rgba(${GLOW[i]},.65)`;
+
+    /* ekor */
+    fx.trail.forEach((el, k) => {
+      const q = dotPos(g, i, t - (k + 1) * 19), s = (g.d0 + 7) * (1 - k / (TRAIL + 1));
+      const far = Math.hypot(q.x - now.x, q.y - now.y) > 2;
+      put(el, q.x, q.y, s, s, far ? (.55 - k * .065) * Math.min(1, glow * 2 + .15) : 0);
+      el.style.background = `rgb(${GLOW[i]})`;
+    });
+
+    /* ledakan saat mendarat: cincin + percikan */
+    const rp = seg(t, end - 40, end + 340), rs = lerp(8, 64, outCubic(rp));
+    put(fx.ring, d.x1, d.y1, rs, rs, rp > 0 && rp < 1 ? 1 - rp : 0);
+    fx.ring.style.border = `${lerp(5, .5, rp)}px solid rgb(${GLOW[i]})`;
+    const sp = seg(t, end - 20, end + 360);
+    fx.spark.forEach((el, k) => {
+      const a = k / SPARK * Math.PI * 2 + i * .5, r = lerp(8, k % 2 ? 26 : 38, outCubic(sp));
+      const len = lerp(11, 2, sp);
+      put(el, d.x1 + Math.cos(a) * r, d.y1 + Math.sin(a) * r, len, 3.5 * (1 - sp * .5), sp > 0 && sp < 1 ? 1 - sp * sp : 0, a);
+      el.style.background = `rgb(${GLOW[(i + (k % 2)) % 3]})`;
+    });
+
+    /* ikon muncul dari titik, lalu bergoyang khas */
+    const row = p.rows[i], ic = $(".i", row), label = $("span", row);
+    const ip = seg(t, end - 60, end + 290), wp = seg(t, end + 120, MT);
+    const wig = Math.sin(wp * Math.PI * 4) * (1 - wp);
+    const extra = i === 0 ? `scale(${1 + wig * .2})` : i === 1 ? `translate(${wig * 3}px,${-Math.abs(wig) * 3}px) rotate(${wig * 24}deg)` : `rotate(${wig * 20}deg)`;
+    ic.style.opacity = seg(t, end - 60, end + 40);
+    ic.style.transform = `scale(${outBack(ip, 2.6)}) rotate(${(1 - outCubic(ip)) * -120}deg) ${extra}`;
+    ic.style.filter = t < MT ? `drop-shadow(0 0 ${8 * (1 - wp)}px rgba(${GLOW[i]},${.9 * (1 - wp)}))` : "";
+
+    /* teks tersapu keluar dari ikon */
+    const lp = seg(t, end - 20, end + 380);
+    label.style.display = "inline-block";
+    label.style.opacity = outCubic(lp);
+    label.style.transform = `translateX(${(1 - outBack(lp, 1.5)) * -26}px)`;
+    label.style.clipPath = lp < 1 ? `inset(-6px ${(1 - outCubic(lp)) * 100}% -6px -6px)` : "";
+  });
+}
+
+function menuPlay(to, rate) {
+  cancelAnimationFrame(M.raf);
+  if (M.done) M.done(false);
+  return new Promise(res => {
+    M.done = res;
+    const from = M.t, start = performance.now(), dir = Math.sign(to - from);
+    const step = now => {
+      M.t = from + dir * Math.min(Math.abs(to - from), Math.max(0, now - start) * rate);
+      menuRender(M.t);
+      if (M.t !== to) M.raf = requestAnimationFrame(step);
+      else { M.done = null; res(true); }
+    };
+    M.raf = requestAnimationFrame(step);
+  });
+}
+function menuHideSource(hide) {
+  const svg = M.btn && $("svg", M.btn);
+  if (svg) svg.style.visibility = hide ? "hidden" : "";
+}
+function openMenu(it, backFrom) {
+  const d = $("#dMenu");
+  cancelAnimationFrame(M.raf);
+  menuHideSource(false);
+  menuItem = it; menuClosing = false; d.classList.remove("closing"); d.classList.toggle("returned", !!backFrom);
+  d.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  M.btn = menuBtnFor(it);
+  $("#mTitle").textContent = it.base;
+  if (!d.open) d.showModal();
+  menuMeasure();
+  if (reduceMotion()) { M.t = MT; menuRender(MT); return; }
+  menuHideSource(true);
+  if (backFrom) { M.t = MT; menuRender(MT); menuReturn(backFrom); return; }
+  M.t = 0; menuRender(0);
+  menuPlay(MT, 1);
+}
+async function closeMenu(fast) {
+  const d = $("#dMenu");
+  if (!d.open || menuClosing) return;
+  menuClosing = true;
+  if (!reduceMotion()) {
+    d.classList.add("closing");
+    M.t = Math.min(M.t, 900);
+    if (!await menuPlay(0, fast ? 3.4 : 2.1)) return;
+  }
+  menuHideSource(false);
+  d.close(); d.classList.remove("closing"); menuClosing = false;
+}
+addEventListener("resize", () => { if ($("#dMenu").open && !menuClosing) { menuMeasure(); menuRender(M.t); } });
+/* ===== Animasi dialog ===== */
+let handoff = null;
+function menuHandoff() {
+  const d = $("#dMenu");
+  handoff = $(".mcard", d).getBoundingClientRect();
+  cancelAnimationFrame(M.raf);
+  if (M.done) { M.done(false); M.done = null; }
+  menuHideSource(false);
+  d.close(); d.classList.remove("closing"); menuClosing = false;
+}
+["#dShare", "#dRename", "#dConfirm", "#dMic"].forEach(sel => {
+  const d = $(sel), show = d.showModal.bind(d), close = d.close.bind(d);
+  let closing = null;
+  d.showModal = () => {
+    const from = handoff; handoff = null;
+    if (closing) { closing.cancel(); closing = null; }
+    d.style.pointerEvents = ""; d.classList.remove("closing"); d.classList.toggle("from-menu", !!from);
+    const hero = $(".hero", d); hero.classList.remove("ok", "typing");
+    const back = $(".back", d);
+    if (back) { back.hidden = !from; $(".dlg", d).classList.toggle("has-back", !!from); }
+    d.cancelled = false; $$(".cancel-pop", d).forEach(b => b.classList.remove("cancel-pop")); $$(".xfx", d).forEach(x => x.remove());
+    if (!d.open) show();
+    if (reduceMotion() || !d.animate) return;
+    const r = d.getBoundingClientRect();
+    const start = from
+      ? { transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px,${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${from.width / r.width},${from.height / r.height})`, borderRadius: "32px" }
+      : { transform: "translateY(60px) scale(.6)", opacity: 0, borderRadius: "60px" };
+    if (d.id === "dMic") d.animate([
+      { transform: "translateY(-75vh) rotate(-14deg) scale(.7)", opacity: 0, easing: "cubic-bezier(.5,0,.9,.6)" },
+      { transform: "translateY(26px) rotate(3deg) scale(1.05,.9)", opacity: 1, offset: .42, easing: "ease-out" },
+      { transform: "translateY(-18px) rotate(-1.5deg) scale(.97,1.04)", offset: .6 },
+      { transform: "translateY(7px) scale(1.02,.98)", offset: .74 },
+      { transform: "translateX(-11px)", offset: .82 }, { transform: "translateX(9px)", offset: .89 }, { transform: "translateX(-4px)", offset: .95 },
+      { transform: "none", opacity: 1 }], { duration: 900 });
+    else d.animate([start, { transform: "none", opacity: 1, borderRadius: "24px" }], { duration: 560, easing: "cubic-bezier(.3,1.35,.5,1)" });
+    [...$(".dlg", d).children].filter(el => el !== hero).forEach((el, i) => el.animate(
+      [{ opacity: 0, transform: `translateX(${el.classList.contains("opt") ? 70 : 0}px) translateY(22px) scale(.95)`, filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }],
+      { duration: 520, delay: (d.id === "dMic" ? 380 : 130) + i * (d.id === "dMic" ? 100 : 55), easing: "cubic-bezier(.25,1.3,.5,1)", fill: "backwards" }));
+  };
+  d.close = () => {
+    if (!d.open || closing) return;
+    if (reduceMotion() || !d.animate) { close(); return; }
+    d.classList.add("closing"); d.style.pointerEvents = "none";
+    const a = closing = d.cancelled
+      ? d.animate([
+        { transform: "none", opacity: 1 }, { transform: "translateX(-14px) rotate(-2.5deg)", offset: .1 }, { transform: "translateX(12px) rotate(2deg)", offset: .2 },
+        { transform: "translateX(-7px) rotate(-1deg)", offset: .3 }, { transform: "translateY(-22px) scale(1.04)", opacity: 1, offset: .52, easing: "cubic-bezier(.55,0,.9,.5)" },
+        { transform: "translateY(70vh) rotate(18deg) scale(.45)", opacity: 0 }], { duration: 640, fill: "forwards" })
+      : d.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.04)", opacity: 1, offset: .25 }, { transform: "translateY(46px) scale(.7)", opacity: 0 }], { duration: 240, easing: "ease-in", fill: "forwards" });
+    a.finished.then(() => {
+      if (closing !== a) return;
+      closing = null; close(); a.cancel(); d.classList.remove("closing"); d.style.pointerEvents = "";
+    }, () => {});
+  };
+  d.addEventListener("cancel", e => { e.preventDefault(); d.close(); });
+  d.closeNow = () => {
+    if (closing) { closing.cancel(); closing = null; }
+    d.classList.remove("closing"); d.style.pointerEvents = "";
+    if (d.open) close();
+  };
+});
+$("#rnInput").addEventListener("input", () => {
+  const h = $("#dRename .hero"); h.classList.remove("typing"); void h.offsetWidth; h.classList.add("typing");
+});
+
+/* ===== Semua tombol Batal / Tutup ===== */
+function cancelFx(d, b) {
+  if (reduceMotion() || !d.animate) return;
+  d.cancelled = true; b.classList.add("cancel-pop");
+  const D = d.getBoundingClientRect(), B = b.getBoundingClientRect();
+  const x = B.left - D.left + B.width / 2, y = B.top - D.top + B.height / 2;
+  for (let k = 0; k < 15; k++) {
+    const e = d.appendChild(document.createElement("i")), ring = k === 14, s = ring ? 50 : k % 2 ? 7 : 11;
+    e.className = "xfx";
+    Object.assign(e.style, { left: x - s / 2 + "px", top: y - s / 2 + "px", width: s + "px", height: s + "px", background: ring ? "none" : `hsl(${345 + k * 4} 85% 62%)`, border: ring ? "3px solid #ef4b57" : "0" });
+    const a = k / 14 * Math.PI * 2, r = k % 2 ? 55 : 88;
+    e.animate(ring ? [{ transform: "scale(.4)", opacity: 1 }, { transform: "scale(3.4)", opacity: 0 }]
+      : [{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.2)`, opacity: 0 }],
+      { duration: 520, easing: "cubic-bezier(.15,.8,.35,1)", fill: "forwards" }).onfinish = () => e.remove();
+  }
+}
+["#dShare", "#dRename", "#dConfirm", "#dMic"].forEach(sel => {
+  const d = $(sel);
+  $$("[data-close]", d).forEach(b => b.addEventListener("click", () => cancelFx(d, b), true));
+});
+$("#micOk").addEventListener("click", e => { if (e.currentTarget.dataset.kind === "unsupported") cancelFx($("#dMic"), e.currentTarget); }, true);
+
+/* ===== Kedatangan tombol Lanjutkan dan judul + bar audio ===== */
+function queueArrival(p) {
+  if (reduceMotion() || !p.el.animate) return;
+  if (p.io) p.io.disconnect();
+  p.io = new IntersectionObserver(es => {
+    if (!es[es.length - 1].isIntersecting) return;
+    p.io.disconnect(); p.io = null;
+    if (!p.akey) return;
+    arriveTrack(p);
+    const c = $("[data-cont-btn]", p.el);
+    if (!c.classList.contains("hidden")) arriveCont(c);
+  }, { threshold: .15 });
+  p.io.observe(p.el);
+}
+function burst(x, y, colors, count, dist) {
+  for (let k = 0; k < count; k++) {
+    const e = document.body.appendChild(document.createElement("i")), s = k % 2 ? 6 : 10, a = k / count * Math.PI * 2, r = dist * (k % 2 ? .65 : 1);
+    e.className = "fxspark"; e.style.width = e.style.height = s + "px"; e.style.background = colors[k % colors.length];
+    e.animate([{ transform: `translate(${x - s / 2}px,${y - s / 2}px)`, opacity: 1 }, { transform: `translate(${x - s / 2 + Math.cos(a) * r}px,${y - s / 2 + Math.sin(a) * r * .6}px) scale(.1)`, opacity: 0 }],
+      { duration: 650, easing: "cubic-bezier(.15,.8,.35,1)", fill: "forwards" }).onfinish = () => e.remove();
+  }
+}
+function arriveCont(b) {
+  const D = 260;
+  b.animate([
+    { transform: "translateX(115%) skewX(-22deg) scale(.5,.7)", opacity: 0, filter: "blur(8px)", easing: "cubic-bezier(.3,0,.2,1)" },
+    { transform: "translateX(-7%) skewX(12deg) scale(1.05,.9)", opacity: 1, filter: "blur(0px)", offset: .45 },
+    { transform: "translateX(3%) skewX(-6deg) scale(.96,1.08)", offset: .62 },
+    { transform: "translateX(-1%) skewX(2deg) scale(1.03,.97)", offset: .78 },
+    { transform: "none", opacity: 1, filter: "blur(0px)" }
+  ], { duration: 920, delay: D, fill: "backwards" });
+  const sh = b.appendChild(document.createElement("i")); sh.className = "fxshine";
+  sh.animate([{ transform: "translateX(-130%) skewX(-18deg)" }, { transform: "translateX(340%) skewX(-18deg)" }], { duration: 700, delay: D + 560, easing: "ease-in-out", fill: "both" }).onfinish = () => sh.remove();
+  const ic = $("svg", b), lbl = $(".lbl", b);
+  ic.animate([{ transform: "scale(0) rotate(-360deg)" }, { transform: "scale(1.8) rotate(15deg)", offset: .7 }, { transform: "none" }], { duration: 720, delay: D + 300, easing: "ease-out", fill: "backwards" });
+  lbl.animate([{ opacity: 0, transform: "translateX(36px)", letterSpacing: ".16em" }, { opacity: 1, transform: "none", letterSpacing: "normal" }], { duration: 560, delay: D + 380, easing: "cubic-bezier(.3,1.5,.5,1)", fill: "backwards" });
+  setTimeout(() => {
+    const r = b.getBoundingClientRect(); if (!r.width) return;
+    burst(r.left + r.width / 2, r.top + r.height / 2, ["#ffb340", "#ffd15c", "#ff8a1f"], 24, r.width * .62);
+    const ring = b.animate([{ boxShadow: "0 0 0 0 rgba(255,170,40,.85)" }, { boxShadow: "0 0 0 18px rgba(255,170,40,0)" }], { duration: 700, easing: "ease-out" });
+  }, D + 400);
+}
+function arriveTrack(p) {
+  const box = $(".pgbox", p.el), sk = p.sk, title = p.ti, tc = p.tc, tt = p.tt, D = 220;
+  $$(".comet", box).forEach(x => x.remove());
+  title.animate([
+    { clipPath: "inset(-6px 100% -6px 0)", transform: "translateY(16px) scale(.94)", color: "#2f8cff", textShadow: "0 0 14px rgba(47,140,255,.9)" },
+    { clipPath: "inset(-6px 0% -6px 0)", transform: "none", color: "#2f8cff", textShadow: "0 0 14px rgba(47,140,255,.9)", offset: .6 },
+    { clipPath: "inset(-6px 0% -6px 0)", transform: "none" }
+  ], { duration: 1100, delay: D, easing: "cubic-bezier(.3,.8,.3,1)", fill: "backwards" });
+  sk.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { duration: 700, delay: D + 200, easing: "cubic-bezier(.6,0,.2,1)", fill: "backwards" });
+  const c = box.appendChild(document.createElement("i")); c.className = "comet";
+  const x0 = sk.offsetLeft + 8, x1 = sk.offsetLeft + sk.offsetWidth - 8, y = sk.offsetTop + sk.offsetHeight / 2;
+  const home = x0 + (x1 - x0) * (sk.value / 1000);
+  c.style.top = y + "px";
+  c.animate([
+    { left: x0 + "px", opacity: 0, transform: "scale(0)" },
+    { left: x0 + "px", opacity: 1, transform: "scale(1.5)", offset: .12, easing: "cubic-bezier(.6,0,.2,1)" },
+    { left: x1 + "px", opacity: 1, transform: "scale(1.7,.8)", offset: .52, easing: "cubic-bezier(.6,0,.2,1)" },
+    { left: home + "px", opacity: 1, transform: "scale(1.5)", offset: .86 },
+    { left: home + "px", opacity: 0, transform: "scale(.8)" }
+  ], { duration: 1350, delay: D + 80, fill: "both" }).onfinish = () => {
+    c.remove();
+    const r = sk.getBoundingClientRect();
+    if (r.width) burst(r.left + 8 + (r.width - 16) * (sk.value / 1000), r.top + r.height / 2, ["#2f8cff", "#7cc4ff", "#9b7bff"], 14, 42);
+  };
+  [[tc, -30], [tt, 30]].forEach(([el, dx], i) => el.animate(
+    [{ opacity: 0, transform: `translate(${dx}px,10px) scale(1.7)` }, { opacity: 1, transform: "none" }],
+    { duration: 520, delay: D + 640 + i * 130, easing: "cubic-bezier(.3,1.7,.5,1)", fill: "backwards" }));
+}
+
+/* ===== Tombol kembali ===== */
+function backToMenu(d) {
+  if (d.classList.contains("closing") || $(".hero", d).classList.contains("ok") || !menuItem) return;
+  const from = d.getBoundingClientRect();
+  d.closeNow();
+  openMenu(menuItem, from);
+}
+["#dShare", "#dRename", "#dConfirm"].forEach(sel => {
+  const d = $(sel), b = document.createElement("button");
+  b.type = "button"; b.className = "back"; b.hidden = true; b.setAttribute("aria-label", "Kembali ke menu");
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Kembali';
+  b.addEventListener("click", () => backToMenu(d));
+  $(".dlg", d).appendChild(b);
+});
+function menuReturn(from) {
+  const p = menuParts(), D = p.d.getBoundingClientRect(), C = p.card.getBoundingClientRect(), ease = "cubic-bezier(.3,1.3,.5,1)";
+  p.bg.animate([
+    { transform: `translate(${from.left - D.left}px,${from.top - D.top}px)`, width: from.width + "px", height: from.height + "px", borderRadius: "24px" },
+    { transform: `translate(${C.left - D.left}px,${C.top - D.top}px)`, width: C.width + "px", height: C.height + "px", borderRadius: "32px" }
+  ], { duration: 520, easing: ease });
+  p.card.animate([{ clipPath: `inset(${Math.max(0, from.top - C.top)}px 0 ${Math.max(0, C.bottom - from.bottom)}px 0)` }, { clipPath: "inset(0px 0 0px 0)" }], { duration: 400, easing: "ease-out" });
+  [p.title, ...p.rows].forEach((el, i) => el.animate(
+    [{ opacity: 0, transform: "translateX(-60px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }],
+    { duration: 480, delay: 90 + i * 60, easing: ease, fill: "backwards" }));
+}
+
+/* ===== Adegan audio terhapus: kartu pecah jadi gelombang suara lalu tersedot ke tempat sampah ===== */
+function shredAudio(lis) {
+  const seen = lis.map(li => ({ li, r: li.getBoundingClientRect() })).filter(o => o.r.bottom > 0 && o.r.top < innerHeight).slice(0, 6);
+  if (reduceMotion() || !seen.length) return Promise.all(lis.map(li => vanish(li, 0)));
+  const layer = document.body.appendChild(document.createElement("div")); layer.id = "shred";
+  const add = cls => { const e = layer.appendChild(document.createElement("div")); e.className = cls; return e; };
+  const tx = innerWidth / 2, ty = innerHeight - 180;
+  const n = Math.max(12, Math.round(40 / Math.sqrt(seen.length)));
+  const bars = [];
+  seen.forEach((o, c) => {
+    const r = o.r, step = (r.width - 40) / n;
+    for (let k = 0; k < n; k++) {
+      const h = 10 + Math.abs(Math.sin(k * 1.7 + c) * Math.cos(k * .53)) * Math.min(80, r.height * .62) * (.35 + .65 * Math.sin((k + .5) / n * Math.PI));
+      const el = add("bar2"), hue = 215 + k / n * 135;
+      el.style.background = `linear-gradient(hsl(${hue} 90% 66%),hsl(${hue + 25} 80% 48%))`;
+      el.style.boxShadow = `0 0 10px hsla(${hue},90%,60%,.7)`;
+      bars.push({ el, x: r.left + 20 + step * (k + .5), y: r.top + r.height / 2, w: Math.max(3, step * .58), h, k, go: 620 + c * 70 + (n - 1 - k) * (520 / n) + (k % 3) * 25 });
+    }
+    o.li.style.pointerEvents = "none";
+    o.li.animate([
+      { transform: "none", filter: "none", opacity: 1 },
+      { transform: "translateX(-9px) rotate(-1deg)", offset: .18 },
+      { transform: "translateX(8px) rotate(1deg)", offset: .36 },
+      { transform: "translateX(-6px)", filter: "saturate(2) hue-rotate(130deg)", opacity: 1, offset: .55 },
+      { transform: "scale(.92,.7)", filter: "blur(8px)", opacity: 0 }
+    ], { duration: 520, delay: c * 70, fill: "forwards" });
+  });
+  const bin = add("bin");
+  bin.innerHTML = '<svg viewBox="0 0 42 42"><g class="body"><path d="M12 13l2 22a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3l2-22"/><path d="M18 19v13M24 19v13"/></g><g class="lid"><path d="M8 11h26M16 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/></g></svg>';
+  const lid = $(".lid", bin);
+  const puffs = Array.from({ length: 22 }, (_, k) => { const e = add("puff"); e.style.background = `hsl(${(k * 47) % 360} 90% 62%)`; e.style.opacity = 0; return e; });
+  const last = Math.max(...bars.map(b => b.go)) + 480, END = last + 820;
+  const gone = lis.filter(li => !seen.some(o => o.li === li));
+  gone.forEach(li => vanish(li, 700));
+  let collapsed = false;
+  return new Promise(res => {
+    const t0 = performance.now();
+    const frame = now => {
+      const t = now - t0;
+      let hit = 0;
+      bars.forEach(b => {
+        const inP = outBack(seg(t, 270, 560), 2.4), p = seg(t, b.go, b.go + 480), e = p * p * (1.6 * p - .6 + (1 - p));
+        const beat = 1 + Math.sin(t / 55 + b.k * .9) * .38 * (1 - p);
+        const q = clamp01(e), u = 1 - q;
+        const cx = b.x + (b.x - tx) * .45, cy = b.y - 130 - (b.k % 4) * 22;
+        const x = u * u * b.x + 2 * u * q * cx + q * q * tx, y = u * u * b.y + 2 * u * q * cy + q * q * (ty - 18);
+        const h = Math.max(4, lerp(b.h * beat * inP, 9, outCubic(p))), w = lerp(b.w, 6, p);
+        put(b.el, x, y, w, h, t < 270 || p >= 1 ? 0 : 1, p * Math.PI * 3 * (b.k % 2 ? 1 : -1));
+        const since = t - (b.go + 480);
+        if (since >= 0 && since < 120) hit = Math.max(hit, 1 - since / 120);
+      });
+      if (!collapsed && t > 640) { collapsed = true; seen.forEach(o => vanish(o.li, 120)); }
+      const enter = outBack(seg(t, 330, 700), 2), slam = seg(t, last, last + 380), out = seg(t, END - 260, END);
+      const shake = Math.sin(slam * Math.PI * 6) * (1 - slam) * (slam > 0 ? 1 : 0);
+      bin.style.opacity = seg(t, 330, 460) * (1 - out);
+      bin.style.transform = `translate(${tx - 48 + shake * 9}px,${ty - 48 + (1 - enter) * 190 + out * out * 130}px) rotate(${shake * 12}deg) scale(${(1 + hit * .13 + Math.sin(slam * Math.PI) * .18) * (1 - out * .5)},${(1 - hit * .09 + Math.sin(slam * Math.PI) * .18) * (1 - out * .5)})`;
+      const open = outBack(seg(t, 560, 760), 2.2) * (1 - Math.pow(seg(t, last - 40, last + 70), 2));
+      lid.style.transform = `translateY(${-6 * open}px) rotate(${48 * open + hit * 6}deg)`;
+      const pp = seg(t, last + 50, last + 620);
+      puffs.forEach((el, k) => {
+        const a = k / puffs.length * Math.PI * 2, d = lerp(42, k % 2 ? 100 : 140, outCubic(pp)), s = (k % 3 ? 8 : 13) * (1 - pp);
+        put(el, tx + Math.cos(a) * d, ty + Math.sin(a) * d + pp * pp * 40, s, s, pp > 0 && pp < 1 ? 1 : 0);
+      });
+      if (t < END) requestAnimationFrame(frame);
+      else { layer.remove(); seen.forEach(o => o.li.remove()); res(); }
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+$("#dMenu").addEventListener("cancel", e => { e.preventDefault(); closeMenu(); });
+$("#mShare").addEventListener("click", () => { menuHandoff(); openShare(menuItem); });
+$("#mRename").addEventListener("click", () => { menuHandoff(); openRename(menuItem); });
+$("#mDelete").addEventListener("click", async () => {
+  menuHandoff(); const it = menuItem;
+  if (!await confirmDlg("Hapus rekaman ini?", `"${it.base}" akan dihapus permanen dari perangkat ini.`, "Hapus")) return;
+  if (cur.key && cur.key.startsWith(it.id + ":")) stopPlayback();
+  const li = $(`#list [data-id="${it.id}"]`);
+  await dbDel(it.id); decoded.delete(it.id); dirCache.delete(it.id); peakCache.delete(it.id);
+  for (const n of [1]) if (P[n].rec && P[n].rec.id === it.id) clearPlayer(n);
+  renderAllPlayers();
+  if (li) await shredAudio([li]);
+  toast("Dihapus");
+  renderList();
+});
+function openRename(it) {
+  const inp = $("#rnInput"); inp.value = it.base; $("#dRename").showModal(); inp.focus(); inp.select();
+  let busy = false;
+  $("#renameForm").onsubmit = async e => {
+    e.preventDefault();
+    if (busy) return;
+    const v = inp.value.trim().replace(/\s+/g, " ");
+    if (!v) { inp.focus(); return; }
+    busy = true;
+    try {
+      it.base = v; await dbPut(it);
+      for (const n of [1]) if (P[n].rec && P[n].rec.id === it.id) P[n].rec.base = v;
+      const hero = $("#dRename .hero"), pen = hero.innerHTML;
+      if (!reduceMotion()) {
+        hero.innerHTML = '<svg viewBox="0 0 42 42"><path class="tick" pathLength="1" d="M10 22l8 8 15-17"/></svg>';
+        hero.classList.add("ok"); inp.blur();
+        await new Promise(r => setTimeout(r, 620));
+      }
+      $("#dRename").close();
+      await renderList();
+      setTimeout(() => { hero.innerHTML = pen; }, 300);
+      const name = $(`#list [data-id="${it.id}"] .item-name`);
+      if (name && !reduceMotion()) name.animate([
+        { clipPath: "inset(0 100% 0 0)", color: "rgb(135,95,240)", textShadow: "0 0 12px rgba(135,95,240,.9)" },
+        { clipPath: "inset(0 0% 0 0)", color: "rgb(135,95,240)", textShadow: "0 0 12px rgba(135,95,240,.9)", offset: .55 },
+        { clipPath: "inset(0 0% 0 0)" }
+      ], { duration: 1300, delay: 160, fill: "backwards" });
+    } catch { toast("Gagal mengganti nama rekaman."); }
+    finally { busy = false; }
+  };
+}
+
+let shareItem = null;
+function openShare(it) { shareItem = it; $$("#dShare .ssum").forEach(s => s.textContent = fxSummary()); $("#dShare").showModal(); }
+async function deliver(blob, filename, title) {
+  const file = new File([blob], filename, { type: "audio/wav" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title, text: `Dengarkan rekaman ${shareItem.base} versi terbalik saya. Dibuat dengan Reverse Song.` }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Tersimpan di folder unduhan");
+}
+$$("#dShare [data-share]").forEach(b => b.addEventListener("click", async () => {
+  const it = shareItem, kind = b.dataset.share, dir = kind.startsWith("rev") ? "rev" : "orig", withFx = kind.endsWith("-s");
+  $("#dShare").close(); toast("Menyiapkan audio untuk dibagikan…", 8000);
+  try {
+    const blob = (!withFx && dir === "orig") ? it.wav : await exportBlob(it, dir, withFx);
+    const name = safeFile(`${it.base} ${SUFFIX}${dir === "rev" ? " terbalik" : ""}${withFx ? " pengaturan" : ""}`) + ".wav";
+    $("#toast").classList.remove("show");
+    await deliver(blob, name, `Rekaman Reverse Song saya (${it.base})`);
+  } catch { toast("Audio tidak bisa disiapkan untuk dibagikan."); }
+}));
+const TABS = ["home", "recordings", "settings"];
+let tabIdx = 0;
+const ind = $(".nav-ind"), navWrap = $(".tabbar .wrap"), tabEls = $$(".tab");
+let navStep = 0;
+function layoutInd() {
+  const a = tabEls[0], b = tabEls[1];
+  navStep = b.offsetLeft - a.offsetLeft;
+  ind.style.left = a.offsetLeft + "px";
+  ind.style.width = a.offsetWidth + "px";
+}
+function setInd(p) {
+  ind.style.transform = `translateX(${Math.max(0, Math.min(2, p)) * navStep}px)`;
+}
+function markNear(p) {
+  const k = Math.round(Math.max(0, Math.min(2, p)));
+  tabEls.forEach((t, i) => t.classList.toggle("near", i === k));
+}
+function moveInd(i, instant) {
+  layoutInd();
+  if (instant) {
+    ind.classList.add("dragging");
+    setInd(i);
+    void ind.offsetWidth;
+    ind.classList.remove("dragging");
+  } else {
+    ind.classList.remove("dragging");
+    setInd(i);
+  }
+  markNear(i);
+}
+new ResizeObserver(() => {
+  layoutInd();
+  ind.classList.add("dragging");
+  setInd(tabIdx);
+  requestAnimationFrame(() => ind.classList.remove("dragging"));
+}).observe(navWrap);
+function showTab(t, instant) {
+  if (!TABS.includes(t)) t = "home";
+  const prevIdx = tabIdx;
+  tabIdx = TABS.indexOf(t);
+  const track = $("#track");
+  track.classList.remove("settled");
+  if (instant) track.classList.add("dragging");
+  track.style.transform = `translateX(${-tabIdx * 100 / 3}%)`;
+  TABS.forEach(x => {
+    const v = $("#view-" + x);
+    v.classList.toggle("active", x === t);
+    v.inert = x !== t;
+  });
+  $$(".tab").forEach(b => { if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  moveInd(tabIdx, instant);
+  if (t === "recordings") { if (prevIdx !== tabIdx || instant) listIntro = instant ? 0.15 : 0.36; renderList(); }
+  if (t === "home") requestAnimationFrame(renderAllPlayers);
+  document.documentElement.classList.toggle("noscroll", t !== "recordings");
+  window.scrollTo(0, 0);
+  clearTimeout(showTab.timer);
+  showTab.timer = setTimeout(() => {
+    track.classList.remove("dragging");
+    track.classList.add("settled");
+    requestAnimationFrame(renderAllPlayers);
+  }, instant ? 30 : 620);
+}
+function goTab(n) {
+  n = recLocked() ? tabIdx : Math.max(0, Math.min(TABS.length - 1, n));
+  if (n === tabIdx) showTab(TABS[n]);
+  else location.hash = TABS[n];
+}
+const pager = $("#pager");
+let drag = null, swallow = false;
+pager.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" || !e.isPrimary || recLocked()) return;
+  if (e.target.closest('input[type="range"], .switch')) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), lock: false, dx: 0 };
+});
+pager.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.lock) {
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      drag.lock = true;
+      clearTimeout(showTab.timer);
+      const track = $("#track");
+      track.classList.remove("settled");
+      track.classList.add("dragging");
+      ind.classList.add("dragging");
+      try { pager.setPointerCapture(e.pointerId); } catch {}
+    } else {
+      if (Math.abs(dy) > 10) drag = null;
+      return;
+    }
+  }
+  let d = dx;
+  if ((tabIdx === 0 && d > 0) || (tabIdx === TABS.length - 1 && d < 0)) d *= 0.3;
+  drag.dx = d;
+  $("#track").style.transform = `translateX(${-tabIdx * 100 / 3}%) translateX(${d}px)`;
+  const pp = tabIdx - d / Math.max(1, pager.clientWidth);
+  setInd(pp);
+  markNear(pp);
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (!d.lock) return;
+  swallow = true;
+  setTimeout(() => { swallow = false; }, 60);
+  $("#track").classList.remove("dragging");
+  ind.classList.remove("dragging");
+  const w = pager.clientWidth, v = d.dx / Math.max(1, performance.now() - d.t);
+  let n = tabIdx;
+  if (Math.abs(d.dx) > w * 0.22 || Math.abs(v) > 0.45) n = d.dx < 0 ? tabIdx + 1 : tabIdx - 1;
+  goTab(n);
+}
+pager.addEventListener("pointerup", endDrag);
+pager.addEventListener("pointercancel", endDrag);
+pager.addEventListener("click", e => { if (swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
+let nd = null, navSwallow = false;
+navWrap.addEventListener("pointerdown", e => {
+  if (recLocked() || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const now = performance.now();
+  nd = { id: e.pointerId, x: e.clientX, lx: e.clientX, lt: now, v: 0, lock: false, p: tabIdx };
+});
+navWrap.addEventListener("pointermove", e => {
+  if (!nd || e.pointerId !== nd.id) return;
+  const dx = e.clientX - nd.x;
+  if (!nd.lock) {
+    if (Math.abs(dx) < 6) return;
+    nd.lock = true;
+    clearTimeout(showTab.timer);
+    const track = $("#track");
+    track.classList.remove("settled");
+    track.classList.add("dragging");
+    ind.classList.add("dragging");
+    try { navWrap.setPointerCapture(e.pointerId); } catch {}
+  }
+  const now = performance.now(), dt = Math.max(1, now - nd.lt);
+  nd.v = nd.v * 0.6 + ((e.clientX - nd.lx) / dt / navStep) * 0.4;
+  nd.lx = e.clientX; nd.lt = now;
+  nd.p = Math.max(0, Math.min(2, tabIdx + dx / navStep));
+  setInd(nd.p);
+  markNear(nd.p);
+  $("#track").style.transform = `translateX(${-nd.p * 100 / 3}%)`;
+});
+function endNav(e) {
+  if (!nd || e.pointerId !== nd.id) return;
+  const d = nd; nd = null;
+  if (!d.lock) return;
+  navSwallow = true;
+  setTimeout(() => { navSwallow = false; }, 60);
+  $("#track").classList.remove("dragging");
+  ind.classList.remove("dragging");
+  const v = performance.now() - d.lt > 80 ? 0 : d.v;
+  goTab(Math.round(d.p + v * 160));
+}
+navWrap.addEventListener("pointerup", endNav);
+navWrap.addEventListener("pointercancel", endNav);
+navWrap.addEventListener("click", e => { if (navSwallow) { e.stopPropagation(); e.preventDefault(); } }, true);
+$$(".tab").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+addEventListener("hashchange", () => {
+  if (recLocked() && location.hash.slice(1) !== TABS[tabIdx]) { location.hash = TABS[tabIdx]; return; }
+  showTab(location.hash.slice(1));
+});
+
+$("#clearAll").addEventListener("click", async () => {
+  if (!await confirmDlg("Hapus semua rekaman?", "Semua rekaman yang tersimpan akan dihapus permanen dari perangkat ini.", "Hapus semua")) return;
+  stopPlayback(); await dbClear(); decoded.clear(); peakCache.clear(); dirCache.clear();
+  for (const n of [1]) clearPlayer(n);
+  renderAllPlayers();
+  await shredAudio($$("#list .item"));
+  toast("Semua rekaman dihapus");
+  renderList();
+});
+["pointerup", "pointercancel"].forEach(ev => addEventListener(ev, () => setTimeout(() => { P[1].seeking = false; }, 0)));
+addEventListener("resize", () => { if ($("#view-home").classList.contains("active")) renderAllPlayers(); });
+addEventListener("pagehide", () => { if (rec) teardownRecording(rec); if (micStream) micStream.getTracks().forEach(t => t.stop()); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+const dMic = $("#dMic");
+const MIC_TEXT = {
+  prompt: ["Izinkan Akses Mikrofon", "Reverse Song memerlukan mikrofon untuk merekam suara Anda. Rekaman hanya diproses di perangkat ini dan tidak dikirim ke mana pun.", "Izinkan Mikrofon", "Nanti"],
+  denied: ["Mikrofon Diblokir", "Buka pengaturan situs di browser Anda (ikon gembok di samping alamat), ubah izin Mikrofon menjadi Izinkan, lalu muat ulang halaman.", "Coba Lagi", "Tutup"],
+  unsupported: ["Mikrofon Tidak Tersedia", "Browser ini tidak bisa mengakses mikrofon. Buka halaman ini lewat HTTPS menggunakan Chrome, Edge, Firefox, atau Safari versi terbaru.", "Tutup", "Tutup"]
+};
+function showMic(kind) {
+  const t = MIC_TEXT[kind];
+  $("#micTitle").textContent = t[0]; $("#micMsg").textContent = t[1];
+  $("#micOk").textContent = t[2]; $("#micLater").textContent = t[3];
+  $("#micOk").dataset.kind = kind;
+  $("#micLater").hidden = kind === "unsupported";
+  const hero = $(".hero", dMic);
+  const again = dMic.open && !dMic.classList.contains("closing");
+  if (!again) dMic.showModal();
+  else if (!reduceMotion()) dMic.animate([{ transform: "none" }, { transform: "translateX(-13px)" }, { transform: "translateX(11px)" }, { transform: "translateX(-7px)" }, { transform: "none" }], { duration: 420 });
+  hero.classList.toggle("ask", kind === "prompt");
+}
+let micState = "unknown", micBusy = false, micTries = 0;
+let micStream = null, micPending = null;
+function getMicStream() {
+  if (micStream && micStream.getAudioTracks().some(t => t.readyState === "live")) return Promise.resolve(micStream);
+  if (micPending) return micPending;
+  micPending = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+    .then(st => {
+      micStream = st; micState = "granted"; store.set("rs.micGranted", true);
+      st.getAudioTracks().forEach(t => t.addEventListener("ended", () => { if (micStream === st) micStream = null; }));
+      return st;
+    })
+    .finally(() => { micPending = null; });
+  return micPending;
+}
+async function initMic() {
+  if (store.get("rs.micGranted", false)) {
+    micState = "granted";
+    let st = null;
+    try { st = await navigator.permissions.query({ name: "microphone" }); } catch {}
+    if (!st || st.state === "granted") return;
+    micState = "unknown"; store.set("rs.micGranted", false);
+  }
+  checkMic();
+}
+async function requestMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showMic("unsupported"); return false; }
+  if (micBusy) return false;
+  micBusy = true; micTries++;
+  store.set("rs.micAsked", true);
+  try {
+    const st = await getMicStream();
+    st.getAudioTracks().forEach(t => { t.enabled = false; });
+    micState = "granted";
+    if (dMic.open) dMic.close();
+    return true;
+  } catch (e) {
+    if (e && e.name === "NotFoundError") { showMic("unsupported"); return false; }
+    let state = "denied";
+    try { state = (await navigator.permissions.query({ name: "microphone" })).state; } catch {}
+    micState = state;
+    showMic(state === "prompt" ? "prompt" : "denied");
+    return false;
+  } finally { micBusy = false; }
+}
+$("#micOk").addEventListener("click", () => { if ($("#micOk").dataset.kind === "unsupported") dMic.close(); else requestMic(); });
+async function checkMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showMic("unsupported"); return; }
+  let st = null;
+  try { st = await navigator.permissions.query({ name: "microphone" }); } catch {}
+  if (st) {
+    micState = st.state;
+    st.onchange = () => {
+      micState = st.state;
+      if (st.state === "granted") { if (dMic.open) dMic.close(); }
+      else showMic(st.state === "denied" ? "denied" : "prompt");
+    };
+    if (st.state === "granted") return;
+    if (st.state === "denied") { showMic("denied"); return; }
+  }
+  requestMic();
+}
+addEventListener("pointerdown", () => {
+  if (micState === "granted" || micBusy || dMic.open) return;
+  if (micState === "prompt" || (micState === "unknown" && micTries < 3)) requestMic();
+}, true);
+addEventListener("focus", () => { if (micState !== "granted") checkMic(); });
+
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const s = document.createElement("span");
+  s.className = "ripple";
+  s.style.width = s.style.height = d + "px";
+  s.style.left = (e.clientX - r.left - d / 2) + "px";
+  s.style.top = (e.clientY - r.top - d / 2) + "px";
+  s.addEventListener("animationend", () => s.remove());
+  b.appendChild(s);
+  setTimeout(() => s.remove(), 900);
+});
+
+["gesturestart", "gesturechange", "gestureend"].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0", "_"].includes(e.key)) e.preventDefault(); });
+function syncLabelWidth() {
+  const b = $(".band"), m = document.createElement("span");
+  m.className = "lbl"; m.textContent = "Rekam Suara"; m.style.cssText = "position:absolute;visibility:hidden;width:auto";
+  b.appendChild(m);
+  document.documentElement.style.setProperty("--lw", m.getBoundingClientRect().width + "px");
+  m.remove();
+}
+syncLabelWidth();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncLabelWidth);
+const fsEl = document.documentElement;
+const fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
+const fsStandalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || !matchMedia("(pointer:coarse)").matches;
+const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let fsBusy = false;
+function lockKeys() {
+  try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(["Escape"]).catch(() => {}); } catch {}
+}
+function enterFullscreen() {
+  if (!fsReq || fsStandalone || inFs() || fsBusy) return;
+  fsBusy = true;
+  let r;
+  try { r = fsReq.call(fsEl, { navigationUI: "hide" }); } catch { r = Promise.reject(); }
+  Promise.resolve(r).then(lockKeys, () => {}).finally(() => { fsBusy = false; });
+}
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { if (inFs()) lockKeys(); else enterFullscreen(); }));
+["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(ev => addEventListener(ev, e => { if (ev !== "keydown" || e.key !== "Escape") enterFullscreen(); }, true));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) enterFullscreen(); });
+addEventListener("pageshow", enterFullscreen);
+addEventListener("focus", enterFullscreen);
+addEventListener("pointerdown", getCtx, { once: true, capture: true });
+enterFullscreen();
+["gesturestart", "gesturechange", "gestureend"].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "_", "0"].includes(e.key)) e.preventDefault(); });
+syncSettingsUI(); renderAllPlayers(); showTab(location.hash.slice(1), true);
+initMic();
+restorePlayers();
+</script>
+</body>
+</html>
