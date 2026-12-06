@@ -545,23 +545,21 @@ dialog .xfx{position:absolute;pointer-events:none;border-radius:50%;z-index:5}
 .switch.lq span::after{display:none}
 .switch.lq em{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#35b4ff,#0a6fe0 60%,#6a4dff);clip-path:circle(0 at 18px 18px);transition:clip-path .55s cubic-bezier(.5,0,.2,1)}
 .switch.lq b{position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:18px;display:grid;place-items:center;background:#fff;color:#8393ae;box-shadow:0 3px 9px rgba(20,40,90,.3);transition:left .5s cubic-bezier(.34,1.6,.5,1),width .22s,color .3s}
-.switch.lq b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .switch.lq input:checked+span{box-shadow:0 0 0 3px rgba(47,140,255,.2),0 4px 16px rgba(47,120,255,.45)}
 .switch.lq input:checked+span em{clip-path:circle(80px at 46px 18px)}
 .switch.lq input:checked+span b{left:31px;color:#0a6fe0}
-.switch.lq input:checked+span b svg{animation:loopSpin 2.2s cubic-bezier(.6,0,.2,1) .6s infinite}
 .switch.lq input:active+span b{width:38px}
 .switch.lq input:checked:active+span b{left:23px}
-@keyframes loopSpin{0%,35%{transform:rotate(0)}85%,100%{transform:rotate(360deg)}}
 .tabbar{background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(18px) saturate(200%);backdrop-filter:blur(18px) saturate(200%);box-shadow:0 18px 38px rgba(25,50,110,.2),0 4px 10px rgba(25,50,110,.08),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.5)}
 .tabbar .tab{-webkit-tap-highlight-color:transparent}
-@media (prefers-reduced-motion:reduce){.switch.lq em,.switch.lq b{transition:none}.switch.lq input:checked+span b svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.switch.lq em,.switch.lq b{transition:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.41 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
@@ -610,7 +608,7 @@ dialog .xfx{position:absolute;pointer-events:none;border-radius:50%;z-index:5}
       <div class="panel">
         <label class="row">
           <span class="grow"><span class="t">Putar Berulang</span><br><span class="s">Ulangi audio sampai Anda menghentikannya</span></span>
-          <span class="switch lq"><input type="checkbox" id="optLoop"><span><em></em><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></b></span></span>
+          <span class="switch lq"><input type="checkbox" id="optLoop"><span><em></em><b></b></span></span>
         </label>
         <div class="row slider-row">
           <div class="slider-top"><span class="t">Kecepatan Putar</span><span class="val" id="speedVal">1.00x</span></div>
@@ -689,7 +687,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
-const ICON_CX = { check: 12, mic: 12, redo: 12, play: 13.5, playrev: 10.5, stop: 12 };
+const ICON_CX = { download: 12, check: 12, mic: 12, redo: 12, play: 13.5, playrev: 10.5, stop: 12 };
 const bandIcon = n => `<svg class="i" viewBox="${ICON_CX[n] - 8} 0 16 24" style="width:16px"><use width="24" height="24" href="#i-${n}"/></svg>`;
 function setBandIcon(use, n) {
   use.ownerSVGElement.setAttribute("viewBox", `${ICON_CX[n] - 8} 0 16 24`); use.setAttribute("href", "#i-" + n);
@@ -1126,7 +1124,7 @@ function paintProgress(f) {
 const P = { 1: mkPlayer(1) };
 function mkPlayer(n) { return { n, state: "idle", rec: null, peaks: null, lastDir: "orig", msg: "", err: false, cv: null }; }
 const STATUS = {
-  idle: "Ketuk Rekam Suara untuk mulai", recording: "Merekam… Ketuk Selesai untuk berhenti",
+  idle: "Ketuk Rekam Suara untuk mulai", recording: "Merekam… Ketuk Simpan untuk berhenti",
   processing: "Memproses audio…", ready: "Siap! Putar audio terbalik atau asli"
 };
 const playersEl = $("#players");
@@ -1148,7 +1146,7 @@ playersEl.innerHTML = [1].map(n => `
         <button class="band red" data-rec-btn>${bandIcon("mic")}<span class="lbl">Rekam Suara</span></button>
         <button class="band amber hidden" data-cont-btn>${bandIcon("play")}<span class="lbl">Lanjutkan</span></button>
       </div>
-      <div class="stopwrap" data-stopwrap inert><div class="stopclip"><div class="stopbox"><button class="band red stop" data-stop-btn>${bandIcon("stop")}<span class="lbl">Selesai</span></button></div></div></div>
+      <div class="stopwrap" data-stopwrap inert><div class="stopclip"><div class="stopbox"><button class="band red stop" data-stop-btn>${bandIcon("download")}<span class="lbl">Simpan</span></button></div></div></div>
       <button class="band green" data-play="rev" disabled>${bandIcon("playrev")}<span class="lbl">Putar Terbalik</span></button>
       <button class="band blue" data-play="orig" disabled>${bandIcon("play")}<span class="lbl">Putar Asli</span></button>
     </div>
@@ -1169,17 +1167,77 @@ for (const n of [1]) {
   $("[data-stop-btn]", el).addEventListener("click", () => { if (rec && rec.n === n) stopRecording(); });
   $$("[data-play]", el).forEach(b => b.addEventListener("click", () => { if (P[n].rec) togglePlay(P[n].rec, b.dataset.play); }));
 }
+function scrubSound(p) {
+  let run = 0, bufs = null, dir = "orig", voice = null, last = null, lastPlay = 0, idle = 0, pending = null;
+  const silence = () => {
+    if (!voice) return;
+    const v = voice; voice = null;
+    const t = ctx.currentTime;
+    v.gain.gain.cancelScheduledValues(t);
+    v.gain.gain.setValueAtTime(v.gain.gain.value, t);
+    v.gain.gain.linearRampToValueAtTime(0, t + .025);
+    try { v.src.stop(t + .03); } catch {}
+  };
+  const grain = (f, back, speed, length) => {
+    if (!bufs) { pending = f; return; }
+    const c = getCtx(), ab = bufs[back ? 1 : 0];
+    const at = Math.max(0, Math.min(ab.duration - .03, (back ? 1 - f : f) * ab.duration));
+    const rate = Math.max(.5, Math.min(2.5, speed));
+    silence();
+    const src = c.createBufferSource(), gain = c.createGain(), t = c.currentTime;
+    src.buffer = ab; src.playbackRate.value = rate;
+    src.connect(gain); gain.connect(getShifter().input);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + .015);
+    gain.gain.setValueAtTime(1, t + length - .04);
+    gain.gain.linearRampToValueAtTime(0, t + length);
+    src.start(t, at); src.stop(t + length + .02);
+    src.onended = () => { try { src.disconnect(); gain.disconnect(); } catch {} };
+    voice = { src, gain };
+  };
+  const base = () => liveRate() > .05 ? liveRate() : 1;
+  const rest = f => { clearTimeout(idle); idle = setTimeout(() => grain(f, false, base(), .5), 150); };
+  return {
+    async begin(rec, way) {
+      const id = ++run;
+      bufs = null; last = null; pending = null; lastPlay = 0; dir = way;
+      getCtx();
+      try {
+        const both = [await getPlayable(rec, dir), await getPlayable(rec, dir === "rev" ? "orig" : "rev")];
+        if (id !== run) return;
+        bufs = both;
+        if (pending != null) { grain(pending, false, base(), .5); pending = null; }
+      } catch {}
+    },
+    move(f) {
+      const now = performance.now();
+      if (!last) { last = { f, t: now }; lastPlay = now; grain(f, false, base(), .3); rest(f); return; }
+      if (Math.abs(f - last.f) < .0015) return;
+      rest(f);
+      if (now - lastPlay < 65) return;
+      const dur = p.rec ? p.rec.duration : 0;
+      const pace = Math.abs(f - last.f) * dur / Math.max(.03, (now - last.t) / 1000);
+      grain(f, f < last.f, base() * Math.max(.75, Math.min(1.7, pace)), .17);
+      last = { f, t: now }; lastPlay = now;
+    },
+    end() { run++; clearTimeout(idle); pending = null; silence(); bufs = null; }
+  };
+}
 function scrubFx(p) {
   const sk = p.sk, host = $(".pleft", p.el), fx = host.appendChild(document.createElement("div"));
   fx.className = "scrub"; fx.setAttribute("aria-hidden", "true");
   fx.innerHTML = '<i class="halo"></i><i class="halo"></i><i class="knob"></i><b class="tip"></b>';
   const knob = $(".knob", fx), tip = $(".tip", fx);
-  let on = false, lastX = 0, lastT = 0;
+  const sound = scrubSound(p);
+  let on = false, lastX = 0, lastT = 0, resume = null, held = null;
   const place = () => {
     const f = sk.value / 1000, h = host.getBoundingClientRect(), r = sk.getBoundingClientRect();
     const x = r.left - h.left + 8 + f * (r.width - 16), y = r.top - h.top + r.height / 2;
     fx.style.transform = `translate(${x}px,${y}px)`;
     tip.textContent = fmtDur(f * (p.rec ? p.rec.duration : 0));
+    setTxt(p.tc, tip.textContent);
+    sk.style.setProperty("--pct", (f * 100).toFixed(1) + "%");
+    p.pct = null;
     const half = tip.offsetWidth / 2, left = x - half, right = x + half;
     tip.style.marginLeft = (left < 6 ? 6 - left : right > h.width - 6 ? h.width - 6 - right : 0) + "px";
     if (p.peaks) {
@@ -1193,6 +1251,10 @@ function scrubFx(p) {
     if (on || sk.disabled || !p.rec) return;
     on = true; p.seeking = true; sk.classList.add("scrubbing"); fx.style.opacity = 1;
     cancelAnimationFrame(p.waRaf); p.wa = true;
+    held = p.rec;
+    resume = cur.key && cur.key.startsWith(p.rec.id + ":") ? cur.key.split(":")[1] : null;
+    if (cur.key) stopPlayback();
+    sound.begin(held, resume || p.lastDir);
     lastX = place(); lastT = 0;
     if (reduceMotion() || !fx.animate) return;
     knob.animate([{ transform: "scale(.4)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
@@ -1201,6 +1263,7 @@ function scrubFx(p) {
   const move = () => {
     if (!on) return;
     const x = place(), dx = x - lastX, now = performance.now();
+    sound.move(sk.value / 1000);
     if (reduceMotion() || !fx.animate) return;
     tip.style.rotate = Math.max(-16, Math.min(16, -dx * 1.4)) + "deg";
     if (Math.abs(dx) > 1 && now - lastT > 35) {
@@ -1216,6 +1279,13 @@ function scrubFx(p) {
     if (!on) return;
     on = false; sk.classList.remove("scrubbing"); fx.style.opacity = 0; tip.style.rotate = "";
     p.wa = false; p.pkey = null;
+    sound.end();
+    if (p.rec && p.rec === held) {
+      const f = Math.min(.995, sk.value / 1000);
+      p.startFrac = f;
+      if (resume) { p.seeking = false; togglePlay(p.rec, resume, f); }
+    }
+    resume = null;
     if (p.rec && p.peaks) { movePlayhead(p, sk.value / 1000); drawWave(p.cv, shownPeaks(p), 1, "--blue-hi"); }
     if (!reduceMotion()) { const r = sk.getBoundingClientRect(); burst(r.left + 8 + sk.value / 1000 * (r.width - 16), r.top + r.height / 2, ["#2f8cff", "#8b6bff", "#7cc4ff"], 18, 56); }
   };
@@ -1381,7 +1451,6 @@ paintSliders();
     if (reduceMotion() || !knob.animate) return;
     const on = input.checked, dir = on ? 1 : -1;
     knob.animate([{ scale: "1 1" }, { scale: "1.55 .72", offset: .28 }, { scale: ".82 1.2", offset: .56 }, { scale: "1.1 .93", offset: .76 }, { scale: "1 1" }], { duration: 640, easing: "ease-out" });
-    $("svg", knob).animate([{ rotate: "0deg", scale: ".3" }, { rotate: `${dir * 360}deg`, scale: "1.25", offset: .7 }, { rotate: `${dir * 360}deg`, scale: "1" }], { duration: 650, easing: "ease-out" });
     sw.animate([{ scale: "1" }, { scale: "1.18 .9", offset: .3 }, { scale: ".95 1.07", offset: .62 }, { scale: "1" }], { duration: 560 });
     $(".t", row).animate([{ translate: "0 0", color: "#0a6fe0" }, { translate: `${dir * 8}px 0`, color: "#0a6fe0", offset: .35 }, { translate: "0 0" }], { duration: 620, easing: "ease-out" });
     const r = sw.getBoundingClientRect(), x = r.left + (on ? r.width - 18 : 18), y = r.top + r.height / 2;
@@ -1405,8 +1474,8 @@ function renderPlayer(n) {
   status.textContent = p.msg || STATUS[p.state]; status.classList.toggle("err", p.err);
   recBtn.classList.toggle("recording", rc);
   const done = !!p.rec && !rc && !p.saved;
-  lbl.textContent = rc ? "Sedang Merekam" : (done ? "Selesai" : "Rekam Suara");
-  setBandIcon(use, done ? "check" : "mic");
+  lbl.textContent = rc ? "Sedang Merekam" : (done ? "Simpan" : "Rekam Suara");
+  setBandIcon(use, done ? "download" : "mic");
   recBtn.classList.toggle("red", !done); recBtn.classList.toggle("green", done);
   const cont = $("[data-cont-btn]", el), showCont = !!p.rec && !rc && !imp && p.rec.source !== "file";
   cont.classList.toggle("hidden", !showCont);
